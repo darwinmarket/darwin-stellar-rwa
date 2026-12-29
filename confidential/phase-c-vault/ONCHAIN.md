@@ -114,3 +114,22 @@ fixture `CDNSB7XYFABJEGV5GEHNYTBLQML3KFY2CIS6FW6UVNCPFA7X6I2TCLV4`): deposit(pro
 change, 1000000->600000, idx 3); negatives replay -> `#3`, non-canonical nullifier -> `#8`,
 mint-from-nothing -> `#4`. All as expected. (A transient testnet-RPC hiccup had left some VKs
 unregistered on the first attempt; re-registering fixed it — not a code issue.)
+
+## Boundary denominations — privacy hardening, on-chain (2026-10-26)
+The only cleartext on-chain amounts (`deposit.amount`, `withdraw.amount_out`) are now restricted to a
+configured denomination set, so public values are uniform and cannot re-link a deposit to a withdrawal by
+value. This is a contract-side check only — circuits and VKs are UNCHANGED (the amounts were already
+in-circuit public inputs), so the existing verifier `CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD`
+is reused as-is. A denominated instance was deployed and the new behavior validated live:
+- vault `CACVXEAR2A5GYU3LUOHS3M2BJ5BKKMDWXHKGR6AOR56X4H7CHLWKXKEP`, `denoms = [100000, 400000, 1000000]`,
+  basket `CDNSB7XYFABJEGV5GEHNYTBLQML3KFY2CIS6FW6UVNCPFA7X6I2TCLV4`.
+- `config()` returns `denoms:["100000","400000","1000000"]` — the `Vec<i128>` deserializes + round-trips on-chain.
+- deposit `amount=999` (not a denom) → **`#9 BadDenom`** (short-circuits before the proof).
+- withdraw `amount_out=123456` (not a denom) → **`#9 BadDenom`** (before the root/proof checks).
+- POSITIVE control: deposit `amount=1000000` (a valid denom) with a deliberately bad proof → **`#4 BadProof`**,
+  i.e. it passed the denom gate and the real UltraHonk verifier cleanly returned false (no host panic) —
+  valid denominations flow through to proof verification exactly as intended.
+
+The residual privacy work is operational, not a contract bug: a large anonymity set per denomination,
+relayer diversity (so the fee-payer doesn't re-link), and timing decorrelation. Production MUST configure a
+denomination set (an empty set disables the check). A third-party audit is still required before real assets.

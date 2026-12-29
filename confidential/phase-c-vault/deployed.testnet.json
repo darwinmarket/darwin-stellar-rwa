@@ -57,7 +57,7 @@
     }
   },
   "tests": {
-    "contract": 10,
+    "contract": 15,
     "circuit": 7,
     "staleness": "buy reverts when basket.nav() rejects a stale price"
   },
@@ -71,5 +71,22 @@
     "tests": "10 contract + 7 circuit, green"
   },
   "hardenedEndToEnd": "deposit(proven,rootMATCH)->buy(relayer,nav pinned)->sell->withdraw(partial+change; 1000000->600000) all pass; negatives replay #3, non-canonical #8, mint-from-nothing #4",
-  "finalHardenedEndToEnd": "build with L-a (in-circuit fee bound) + L-b (constructor fee check), VKs regenerated: deposit(proven,root MATCH)->buy(relayer,NAV pinned)->sell->withdraw(partial+change,1000000->600000,idx3) all pass; negatives replay #3, non-canonical #8, mint-from-nothing #4"
+  "finalHardenedEndToEnd": "build with L-a (in-circuit fee bound) + L-b (constructor fee check), VKs regenerated: deposit(proven,root MATCH)->buy(relayer,NAV pinned)->sell->withdraw(partial+change,1000000->600000,idx3) all pass; negatives replay #3, non-canonical #8, mint-from-nothing #4",
+  "boundaryDenominations": {
+    "vault": "CACVXEAR2A5GYU3LUOHS3M2BJ5BKKMDWXHKGR6AOR56X4H7CHLWKXKEP",
+    "denoms": [
+      "100000",
+      "400000",
+      "1000000"
+    ],
+    "feature": "deposit.amount and withdraw.amount_out must equal a configured denomination; empty set = feature off (#9 BadDenom otherwise)",
+    "verifier": "CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD (reused; circuits/VKs UNCHANGED, denom check is contract-side only)",
+    "onchain": {
+      "config_roundtrip": "config() returns denoms:[100000,400000,1000000] (Vec<i128> deserializes on-chain)",
+      "deposit_non_denom": "amount 999 -> #9 BadDenom (before proof)",
+      "withdraw_non_denom": "amount_out 123456 -> #9 BadDenom (before root/proof)",
+      "valid_denom_passthrough": "amount 1000000 w/ bad proof -> #4 BadProof (past the denom gate; verifier cleanly returns false)"
+    },
+    "privacy": "public boundary amounts are now uniform -> deposits and withdrawals cannot be re-linked by value; residual work is operational (anonymity-set size, relayer diversity, timing)"
+  }
 }
