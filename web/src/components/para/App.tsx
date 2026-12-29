@@ -13,8 +13,11 @@
 import { useEffect, useState } from "react";
 
 import { BASKETS } from "../../lib/baskets";
-import { useData } from "../../lib/data";
-import { resumeAppSession } from "../../lib/nido/trade";
+import { formatUnits, toNum, useData } from "../../lib/data";
+import { resumeAppSession, takePendingTrade, tradeViaSession } from "../../lib/nido/trade";
+import { EXPLORER } from "../../lib/config";
+import { balanceShort } from "../../lib/darwin/format";
+import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
 import { DarwinHome } from "../darwin/DarwinHome";
 import { HeroActions, darwinContainer } from "../darwin/shell";
@@ -63,7 +66,40 @@ export function App() {
   }, []);
   // On return from Nido's grant pages, record the approval (it chains to the next grant on its own).
   useEffect(() => {
-    void resumeAppSession().then((r) => {
+    void resumeAppSession().then(async (r) => {
+      // Option B: a passkey grant we just approved was armed to run one trade — run it now.
+      const pending = takePendingTrade();
+      if (pending) {
+        const basket = BASKETS.find((b) => b.symbol === pending.symbol);
+        if (basket) {
+          const id = toast.push({
+            type: "loading",
+            title: pending.side === "buy" ? `Buying ${basket.name}…` : `Selling ${basket.name}…`,
+            message: "Running your passkey-approved order…",
+          });
+          try {
+            const res = await tradeViaSession(pending.side, pending.account, basket, BigInt(pending.amount), BigInt(pending.min));
+            toast.update(id, {
+              type: "success",
+              title: pending.side === "buy" ? `Bought ${basket.symbol} ✓` : `Sold ${basket.symbol} ✓`,
+              message: "Confirmed on-chain.",
+              action: { label: "View tx", onClick: () => window.open(`${EXPLORER}/tx/${res.hash}`, "_blank", "noopener") },
+            });
+            logTrade(pending.account, {
+              kind: pending.side,
+              symbol: basket.symbol,
+              name: basket.name,
+              amount: pending.side === "buy" ? formatUnits(BigInt(pending.amount), 7, 2) : balanceShort(toNum(BigInt(pending.amount))),
+              unit: pending.side === "buy" ? "USDC" : basket.symbol,
+              tx: res.hash,
+            });
+            refresh();
+          } catch (e) {
+            toast.update(id, { type: "error", title: pending.side === "buy" ? "Buy failed" : "Sell failed", message: String((e as Error)?.message ?? e) });
+          }
+        }
+        return;
+      }
       if (!r) return;
       if (r.outcome === "approved") {
         toast.push({ type: "success", title: "Trading enabled ✓", message: "Your Nido session is active for 24h. You can trade now." });

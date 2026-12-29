@@ -15,7 +15,7 @@ import { EXPLORER } from "../../lib/config";
 import { formatUnits, parseUnits, toNum, useData } from "../../lib/data";
 import { balanceShort } from "../../lib/darwin/format";
 import { addr, i128, simulateAs, write } from "../../lib/stellar";
-import { NeedsSession, isSmartAccount, sessionReady, startSession, tradeViaSession } from "../../lib/nido/trade";
+import { NeedsSession, armPendingTrade, isSmartAccount, perTradePasskey, regrantForTrade, sessionReady, setPerTradePasskey, startSession, tradeViaSession } from "../../lib/nido/trade";
 import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
 import { useToast } from "./Toast";
@@ -91,6 +91,9 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
     `${address}:${symbol}:sell:${sellBase}:${sellOver}`,
   );
 
+  const [perTrade, setPerTrade] = useState(false);
+  useEffect(() => { setPerTrade(perTradePasskey()); }, []);
+
   async function trade() {
     if (!address) return;
     const kind = side;
@@ -98,6 +101,12 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
     const quote = kind === "buy" ? buyQuote.value : sellQuote.value;
     const min = quote != null ? (quote * (10_000n - SLIPPAGE_BPS)) / 10_000n : 0n;
     const smart = isSmartAccount(address);
+    // Option B: confirm this trade with a fresh Nido passkey grant, then run it on return.
+    if (smart && perTradePasskey()) {
+      armPendingTrade({ account: address, symbol, side: kind, amount: amount.toString(), min: "0" });
+      void regrantForTrade(address, kind, basket);
+      return;
+    }
     setBusy(true);
     const id = toast.push({
       type: "loading",
@@ -219,10 +228,22 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
       }
       cta={cta}
       footer={
-        <p className={tc.note}>
-          Settled at the basket&apos;s live net asset value
-          {navPerShare != null ? ` ($${navPerShare.toFixed(4)} per ${symbol})` : ""}, priced on-chain by Reflector when the trade is sent.
-        </p>
+        <>
+          {address != null && isSmartAccount(address) && (
+            <label className={tc.note} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 6 }}>
+              <input
+                type="checkbox"
+                checked={perTrade}
+                onChange={(e) => { setPerTradePasskey(e.target.checked); setPerTrade(e.target.checked); }}
+              />
+              Confirm every trade with a passkey (Nido grant each time)
+            </label>
+          )}
+          <p className={tc.note}>
+            Settled at the basket&apos;s live net asset value
+            {navPerShare != null ? ` ($${navPerShare.toFixed(4)} per ${symbol})` : ""}, priced on-chain by Reflector when the trade is sent.
+          </p>
+        </>
       }
     />
   );
