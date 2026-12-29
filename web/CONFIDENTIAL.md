@@ -21,7 +21,7 @@ Smart accounts (Nido / C-addresses) fall back to the existing public `buy`/`sell
 
 ## Architecture
 
-- **Per-basket vault.** Each basket (DXTB/DXEM/DXBC/DXAW) has its own shielded vault, all sharing one
+- **Per-basket vault.** Each basket (DXSTK/DXSE/DXTB/DXPC/DXCB/DXAW) has its own shielded vault, all sharing one
   UltraHonk verifier (VKs registered) and the app's USDC SAC. NAV is pinned by a **fixed-NAV fixture**
   seeded from the basket's live NAV at deploy, so in-browser proofs are deterministic (a drifting live NAV
   would make the proof's `nav` disagree with the contract's pinned `nav` and fail). Addresses:
@@ -57,7 +57,8 @@ fast.
 
 - `node scripts/prove-smoke.mjs` — prove a deposit in-package (bb.js) and print the proof.
 - `ADMIN_SECRET=$(stellar keys show darwin-stellar-admin) node scripts/e2e-confidential.mjs` — full
-  deposit→buy→sell→withdraw cycle against a real vault through the running server's API.
+  deposit→buy→sell→withdraw cycle against a real vault through the running server's API. Pass a symbol
+  (`… e2e-confidential.mjs DXTB`) to pick the vault; the address comes from the config.
 - `DEMO_SEC=… ADMIN_SEC=… node scripts/fund-demo.mjs` — fund a demo G-account with XLM + USDC for a browser run.
 
 ## Known limitations (demo)

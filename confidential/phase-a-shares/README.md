@@ -1,4 +1,4 @@
-# Phase A — Confidential DXBC shares
+# Phase A — Confidential DXSTK shares
 
 Goal: hide **how many basket shares you hold** and **transfers between holders**. The buy itself stays
 public (that's phase B/C); here we make the *position* confidential. Easiest phase, and it builds our
@@ -13,7 +13,7 @@ ZK verification is still "in progress" upstream, so treat on-chain privacy as a 
 | --- | --- |
 | `verifier` | UltraHonk on-chain proof verifier (one verification key per operation) |
 | `auditor` | holds auditor public keys; gets per-op ciphertexts (compliance view) |
-| `compliant-token` | the **confidential wrapper**: holds a SEP-41 token (here the DXBC **shares SAC**), manages encrypted balances |
+| `compliant-token` | the **confidential wrapper**: holds a SEP-41 token (here a basket's **share token**), manages encrypted balances |
 | `allowlist-policy` *(optional)* | KYC allow/deny identity registry |
 | `factory` *(optional)* | deploys token+policy pairs |
 
@@ -35,17 +35,17 @@ Compiled to UltraHonk → one verification key per circuit → registered in the
 
 1. **Register** — wallet generates keys + a proof they're correctly derived; contract stores pubkeys
    + immutable `auditor_id`. Balances start at 0.
-2. **Deposit** — deposit a public amount of DXBC shares into your confidential account; contract pulls
+2. **Deposit** — deposit a public amount of DXSTK shares into your confidential account; contract pulls
    the shares in (SAC `transfer`) and homomorphically adds to your *receiving* balance.
 3. **Merge** — fold receiving → spendable.
 4. **Confidential transfer** — prove sufficiency + new commitments + encryption + range; contract
    swaps your spendable commitment and adds to the recipient's receiving balance. **Amount hidden.**
-5. **Withdraw** — prove sufficiency; contract releases public DXBC shares back. Withdrawn amount public.
+5. **Withdraw** — prove sufficiency; contract releases public DXSTK shares back. Withdrawn amount public.
 
 ## Darwin integration
 
-- **v1 (opt-in):** after `vault.buy` mints DXBC shares to you, a one-click "Make private" deposits
-  those shares into your confidential account. Your on-chain DXBC balance then reads 0 (held in the
+- **v1 (opt-in):** after `vault.buy` mints DXSTK shares to you, a one-click "Make private" deposits
+  those shares into your confidential account. Your on-chain DXSTK balance then reads 0 (held in the
   wrapper, encrypted). Selling = withdraw then `vault.sell`.
 - **v2:** have the vault mint shares **directly** into the confidential wrapper (needs a wrapper mint
   entrypoint callable by the vault) — removes the intermediate public balance.
@@ -63,20 +63,20 @@ Register each account with Darwin's `auditor_id`. The auditor view key lets a re
 1. `nargo compile` the circuits → bytecode; generate a verification key per circuit (UltraHonk).
 2. Build + deploy `verifier`, register the VKs.
 3. Deploy `auditor`.
-4. Deploy `compliant-token` with the underlying = **DXBC shares SAC** (`CD3EPMYXMVOCWJXRO6JEYEXZU4ZAS73FE5WLDCLT6XJIFXXHO2E3CSAN`), auditor = the auditor contract.
+4. Deploy `compliant-token` with the underlying = **the DXSTK share token** (`CDIJ2SGAZUIKNNMPLNY6MCLECKNJQAI54FDT52FLLML2UNQUTHYJAHBH`), auditor = the auditor contract.
 5. (optional) deploy `allowlist-policy`, wire it.
 6. Smoke test: register → deposit shares → transfer → withdraw, confirming balances stay hidden.
 
 Status: **testnet prototype only**. Upstream ZK verification is a preview — do not use with real value.
 
-## DEPLOYED LIVE ON TESTNET (2026-10-26)
-The full Phase-A confidential stack is deployed, wrapping Darwin's DXBC shares (see `deployed.testnet.json`):
+## DEPLOYED LIVE ON TESTNET (redeployed 2026-12-29)
+The full Phase-A confidential stack is deployed by `scripts/deploy-confidential.mjs`, wrapping the Big Tech (DXSTK) shares (see `deployed.testnet.json`):
 
 | Contract | Address |
 | --- | --- |
-| verifier (+ 6 UltraHonk VKs) | `CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5` |
-| auditor (auditor_id 1, Grumpkin key on-curve) | `CC7VL5GXVUWIIT6AZPSAMSGGPRYODUI73KY3YGEGE6YLIFBFCGZ2ZGML` |
-| **confidential-DXBC** (underlying = DXBC shares SAC) | `CCAT7OMRV5CV6LFGLCDIZ3NIT5HBM7E7GU5R2KW7MFI6NMEY64IUCMG3` |
+| verifier (+ 6 UltraHonk VKs) | `CBP5A27O4STGS5GFDCU66MZMMUJBPR5Y2GMU7WV3WYKQVJ62UKY45WYX` |
+| auditor (auditor_id 1, Grumpkin key on-curve) | `CDK7O2KWWDT5SLDIXFOV7EVYCAGN7VBE4PMG4YOLM4SMK6TQTKSDLAQX` |
+| **confidential DXSTK** (underlying = DXSTK shares) | `CBSUH42MYJEK5T4727GMHZUPBDVXUWTWQ7TOCTF3VD7LO7ZCPOZ2M4FT` |
 
 Registering a confidential account and proving a transfer needs the client proving library (next step).
 The on-chain infrastructure -- verifier, verification keys, auditor, confidential wrapper -- is live.

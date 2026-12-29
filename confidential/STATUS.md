@@ -5,14 +5,14 @@ Toolchain: rustc 1.99, stellar-cli 28.1, nargo 1.0.0-beta.9, bb 0.87.0. Testnet 
 
 | Phase | Goal | State |
 | --- | --- | --- |
-| **A - Confidential shares** | hide DXBC holdings + transfers | **DEPLOYED LIVE on testnet** (verifier + 6 UltraHonk VKs, auditor w/ on-curve Grumpkin key, confidential-DXBC wrapping the shares SAC). Client proving lib = next. |
+| **A - Confidential shares** | hide basket-share holdings + transfers | **DEPLOYED LIVE on testnet** (verifier + 6 UltraHonk VKs, auditor w/ on-curve Grumpkin key, a confidential token wrapping the DXSTK shares). Client proving lib = next. |
 | **B - Shielded deposit** | break depositor->buyer link via SPP | `orchestrate.ts` **wired to the real `stellar-private-payments` SDK and type-checks clean** (deposit->private transfer to a fresh identity->unshield->buy). Blocked only on a **USDC SPP pool** (public testnet ships XLM/EURC pools). |
 | **C - Shielded Vault** | end-to-end confidential deposit->NAV shares->redeem | **complete + validated live on testnet**: all 4 ops verify a keccak UltraHonk proof on-chain; **on-chain incremental Merkle** (contract owns two trees, roots trustless); **NAV oracle band** (off-band nav -> #5); **Address<->Field binding** for withdraw; **in-browser prover** (noir_js+bb.js) whose proof verifies on-chain. Production hardening + audits remain. |
 
-## Live (Phase A, testnet)
-- verifier `CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5`
-- auditor `CC7VL5GXVUWIIT6AZPSAMSGGPRYODUI73KY3YGEGE6YLIFBFCGZ2ZGML` (auditor_id 1)
-- confidential-DXBC `CCAT7OMRV5CV6LFGLCDIZ3NIT5HBM7E7GU5R2KW7MFI6NMEY64IUCMG3`
+## Live (Phase A, testnet, redeployed 2026-12-29)
+- verifier `CBP5A27O4STGS5GFDCU66MZMMUJBPR5Y2GMU7WV3WYKQVJ62UKY45WYX`
+- auditor `CDK7O2KWWDT5SLDIXFOV7EVYCAGN7VBE4PMG4YOLM4SMK6TQTKSDLAQX` (auditor_id 1)
+- confidential DXSTK `CBSUH42MYJEK5T4727GMHZUPBDVXUWTWQ7TOCTF3VD7LO7ZCPOZ2M4FT`
 
 ## Proven (Phase C)
 `circuits/scripts/prove-buy-smoke.sh`: the actual buy circuit (Merkle membership + nullifier + NAV
@@ -38,5 +38,7 @@ successfully"; and the vault `buy` ran the proof through the on-chain UltraHonk 
 
 ## Reproduce
 - Phase C ZK: `cd confidential/phase-c-vault/circuits && BB=~/.bb/bb scripts/prove-buy-smoke.sh`
-- Phase A deploy: `AUDITOR_PUBKEY=$(confidential/tools/grumpkin-keygen/keygen.sh|awk '/public_key/{print $3}')`
+- Redeploy phases A and C on top of a fresh `scripts/deploy.mjs`: `node scripts/deploy-confidential.mjs`
+  (keeps the registered auditor key; copies the OpenZeppelin wasms from the previous deployment)
+- Phase A alone, from an OpenZeppelin checkout: `AUDITOR_PUBKEY=$(confidential/tools/grumpkin-keygen/keygen.sh|awk '/public_key/{print $3}')`
   then `OZ_DIR=<oz v0.8.0 checkout> AUDITOR_PUBKEY=$AUDITOR_PUBKEY confidential/phase-a-shares/scripts/deploy.sh`

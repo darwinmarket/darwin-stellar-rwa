@@ -17,7 +17,7 @@ SDK: `stellar-private-payments@alpha` (npm) — prebuilt WASM, **in-browser prov
    Optionally first do an in-pool `transfer` to a note owned by the fresh key, to add a hop.
 4. Sponsor the fresh address with a little XLM for fees (fee-bump / sponsored reserve, or friendbot on testnet).
 5. The fresh address calls `vault.buy` → **basket shares land on the fresh address**, with no on-chain link to the depositor.
-6. (Compose with Phase A) deposit those shares into the confidential-DXBC wrapper to also hide the amount held.
+6. (Compose with Phase A) deposit those shares into the confidential-shares wrapper to also hide the amount held.
 
 ## What it hides / leaks
 - Hidden: that **YOU** are the buyer (the pool mixed you with everyone else in the anonymity set), the dep→buy link.

@@ -26,7 +26,7 @@ previews. We prototype on testnet now and are ready when they reach mainnet.
 
 ## Three phases (this directory)
 
-1. **`phase-a-shares/`** — Confidential DXBC shares. Wrap the share token with the OZ confidential
+1. **`phase-a-shares/`** — Confidential basket shares. Wrap the share token with the OZ confidential
    wrapper so holdings and transfers are hidden. Easiest; builds our Noir + spending/viewing-key muscle.
 2. **`phase-b-shielded/`** — Unlink deposit from purchase. Deposit USDC into an SPP pool, withdraw to a
    fresh unlinkable address, buy the basket from there. Breaks depositor↔buyer.
