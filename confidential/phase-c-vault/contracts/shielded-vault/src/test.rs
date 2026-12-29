@@ -44,6 +44,16 @@ impl MockBasket {
     }
 }
 
+// Simulates a basket whose nav() reverts because the oracle rejected a stale price (Error #3 StalePrice).
+#[contract]
+pub struct MockBasketStale;
+#[contractimpl]
+impl MockBasketStale {
+    pub fn nav(_e: Env) -> NavView {
+        panic!("stale price")
+    }
+}
+
 struct Fixture {
     e: Env,
     vault: ShieldedVaultClient<'static>,
@@ -165,4 +175,26 @@ fn zero_amount_deposit_is_rejected() {
     let f = setup(false);
     let r = f.vault.try_deposit(&f.user, &0, &bn(&f.e, 1), &Bytes::new(&f.e));
     assert_eq!(r, Err(Ok(crate::Error::ZeroAmount)));
+}
+
+#[test]
+fn stale_nav_reverts_buy() {
+    // basket.nav() panics (as it would when the oracle rejects a stale price) -> buy must not succeed
+    let e = Env::default();
+    e.mock_all_auths();
+    let admin = Address::generate(&e);
+    let sac = e.register_stellar_asset_contract_v2(admin.clone());
+    let usdc = sac.address();
+    let verifier = e.register(MockVerifierOk, ());
+    let basket = e.register(MockBasketStale, ());
+    let cfg = Config {
+        usdc: usdc.clone(), verifier, oracle: Address::generate(&e), fee_bps: 0, basket, nav_band_bps: 500,
+    };
+    let vault = ShieldedVaultClient::new(&e, &e.register(ShieldedVault, (cfg,)));
+    let user = Address::generate(&e);
+    token::StellarAssetClient::new(&e, &usdc).mint(&user, &1_000_000_000);
+    vault.deposit(&user, &1_000_000, &bn(&e, 1), &Bytes::new(&e));
+    let root = vault.root(&Tree::Usdc);
+    let r = vault.try_buy(&Bytes::new(&e), &root, &bn(&e, 2), &bn(&e, 3), &10_000_000, &0);
+    assert!(r.is_err()); // the stale-NAV revert propagates; buy is blocked
 }
