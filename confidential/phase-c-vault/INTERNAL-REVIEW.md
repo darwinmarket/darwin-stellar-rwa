@@ -57,3 +57,29 @@ has no rounding-gain direction (now floor, dust to the pool).
 A **professional third-party audit** (of circuits, contract, and the UltraHonk/KZG trusted-setup stack) and
 the privacy hardening in AUDIT.md/STATUS.md (uniform denominations, a large anonymity set, relayer
 diversity). This internal review reduces, but does not remove, that need.
+
+---
+
+## Second independent review round (2026-10-26)
+A second, independent reviewer (fresh agent, no shared context) re-audited the HARDENED code to (a) verify
+the C1/H2/M3/L4 fixes and (b) hunt for anything new.
+
+**Result: C1, H2, M3, L4 all confirmed CORRECT + COMPLETE. No new Critical/High/Medium exploit.** Notably
+verified: "top byte == 0" is sufficient for canonical uniqueness (every accepted value < 2^248 < r, and
+N+r/N−r both fail the check); the floor inequalities pin `out = floor(num/den)` uniquely with no over/
+underflow mod r (products < 2^206 ≪ r); the pinned NAV gives the spender zero price control; a spent
+nullifier cannot expire-then-replay (archived persistent entries can't read as absent); nullifier tags are
+consistent across trees; public-input ordering matches the contract's encoding for all four circuits; no
+admin backdoor (config immutable post-construction, no root/nullifier setters).
+
+Two defense-in-depth **Low** items it raised, both now FIXED:
+- **L-a** — `(fee_bps as u64) <= 10000` truncates the low 64 bits, so it didn't by itself bound the field
+  value (safe only because the contract pins `fee_bps`). Fixed: `fee_bps.assert_max_bit_size::<16>()`
+  in-circuit, so the cast is exact and soundness no longer relies solely on the contract pinning.
+- **L-b** — `__constructor` didn't bound `fee_bps`; a deploy with `fee_bps > 10000` would brick buy/sell.
+  Fixed: constructor rejects `fee_bps > 10000` (`#6 WrongFee`); unit test `constructor_rejects_fee_over_cap`.
+
+Remaining informational (not code-exploitable): root-ring staleness/griefing (liveness; victim re-proves),
+the 96-bit note cap (unrealistically large), read_nav delegating staleness to the basket (matches the trust
+model), and economic backing of minted shares vs. live NAV (a design/collateralization concern, out of
+contract-soundness scope). A professional third-party audit is still the gate before real assets.
