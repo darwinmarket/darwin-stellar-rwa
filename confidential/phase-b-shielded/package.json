@@ -1,0 +1,13 @@
+{
+  "name": "darwin-shielded-deposit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase B: unlink deposit->purchase via a Stellar Private Payments shielded pool",
+  "dependencies": {
+    "stellar-private-payments": "^0.2.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

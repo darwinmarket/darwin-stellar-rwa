@@ -34,3 +34,21 @@ SDK: `stellar-private-payments@alpha` (npm) — prebuilt WASM, **in-browser prov
 ## Refs
 SPP repo https://github.com/NethermindEth/stellar-private-payments · demo https://nethermindeth.github.io/stellar-private-payments
 · SDK https://www.npmjs.com/package/stellar-private-payments · blog https://www.nethermind.io/blog/stellar-private-payments-confidential-and-compliant-transfers-on-public-rails
+
+## Real SDK wiring (2026-10-26)
+`orchestrate.ts` is now wired to the real `stellar-private-payments` API (installed from npm, latest
+0.2.1) and **type-checks clean** (`npx tsc --noEmit`). It uses the public JS facade:
+- `Client.new({ rpcUrl, contractConfig, circuitsBaseUrl, circuitLock, proverWorkerUrl, storageWorkerUrl, bootnodeUrl })`
+- `client.account({ networkPassphrase, userAddress }, signer)` -> `account.pool({ poolContract })`
+- `pool.deposit(amount)` (shield), `pool.transferToKeys(notePk, encPk, amount)` (private unlink),
+  `pool.withdraw(amount, recipient)` (unshield to a fresh address).
+
+The unlink is a private pool transfer from the depositor A to a fresh identity B's privacy keys, then B
+unshields and buys. `WalletSigner` is an interface (`signMessage`/`signTransaction`/`signAuthEntry`),
+so Darwin's existing wallet adapters plug straight in; `buy` is Darwin's normal basket buy run from B.
+
+**Blocker:** `contractConfig.pools` must contain a **USDC pool** (`tokenContractId` = the USDC SAC). The
+public SPP testnet deployment ships XLM/EURC pools only, so a USDC pool must be deployed (or requested)
+before this runs end to end. Everything else is real and type-verified.
+
+Run `cd confidential/phase-b-shielded && npm install && npx tsc --noEmit` to re-check.

@@ -1,42 +1,100 @@
 /**
- * Phase B — deposit USDC into the SPP shielded pool, then buy a Darwin basket from a FRESH, unlinkable
- * address, so no on-chain link ties the depositor to the purchase. Prototype / skeleton: the SPP SDK
- * surface is `stellar-private-payments@alpha` (prebuilt WASM, in-browser proving). Testnet only.
+ * Phase B -- unlink deposit -> purchase via a Stellar Private Payments (SPP) shielded pool.
  *
- * STATUS: scaffold. Needs a USDC SPP pool (testnet has XLM/EURC only) and the alpha SDK installed.
+ * Real SDK wiring against `stellar-private-payments` (prebuilt WASM, in-browser proving). Flow:
+ *   1. depositor A SHIELDS USDC into the pool (public deposit from A's address);
+ *   2. A privately TRANSFERS the notes to a FRESH identity B's privacy keys -- this edge lives inside
+ *      the pool, so there is no on-chain A->B link;
+ *   3. B UNSHIELDS to its own fresh address;
+ *   4. B buys the Darwin basket from that address (shares land on B, untied to A).
+ * Observers see "A deposited into the pool" and "B bought a basket" with nothing linking them.
+ *
+ * BLOCKER on testnet: `env.contractConfig.pools` must include a USDC pool (the public SPP testnet ships
+ * XLM/EURC pools only). Everything else is wired to the real API. Browser-targeted (in-browser proving),
+ * matching Darwin's web app; the prover + circuits assets are served via `proverWorkerUrl`/`circuitsBaseUrl`.
  */
-import { Keypair } from "@stellar/stellar-sdk";
-// import { SppClient } from "stellar-private-payments"; // alpha; WASM, in-browser proving
+import { Client } from "stellar-private-payments";
+import type {
+  WalletSigner,
+  ContractConfigInput,
+  CircuitLockInput,
+  PrivatePool,
+} from "stellar-private-payments";
 
-export interface ShieldedBuyParams {
-  poolId: string;            // SPP pool contract (USDC)
-  usdcAmount: bigint;        // amount to shield then spend
-  basket: { symbol: string; vault: string };
-  buy: (source: Keypair, vault: string, amountUsdc: bigint) => Promise<{ hash: string }>; // Darwin vault.buy from `source`
-  sponsorFees: (address: string) => Promise<void>; // fund the fresh address with a little XLM
-  spp: {
-    deposit: (poolId: string, amount: bigint) => Promise<void>;                 // ext_amount > 0, public
-    withdrawTo: (poolId: string, amount: bigint, destination: string) => Promise<void>; // ext_amount < 0, to fresh addr
-  };
+export interface SppEnv {
+  rpcUrl: string;
+  networkPassphrase: string;
+  contractConfig: ContractConfigInput; // deployments.json shape; MUST include a USDC pool
+  circuitsBaseUrl: string; // base URL serving the circuit artifacts
+  circuitLock: CircuitLockInput; // circuits.json fingerprints from the deployment
+  proverWorkerUrl: string; // URL of the SPP prover web worker
+  storageWorkerUrl?: string; // URL of the storage worker (OPFS)
+  bootnodeUrl?: string;
+  usdcPoolContract: string; // the USDC pool contract id within contractConfig.pools
 }
 
-/** Deposit → mix in the pool → withdraw to a fresh address → buy. Returns the fresh account + buy tx. */
-export async function shieldedBuy(p: ShieldedBuyParams): Promise<{ fresh: string; hash: string }> {
-  // 1. shield: deposit USDC into the pool (public amount, your address — but the pool breaks the later link)
-  await p.spp.deposit(p.poolId, p.usdcAmount);
+/** Build and sync an SPP client from a deployment config + prover/circuits URLs. */
+export async function buildClient(env: SppEnv): Promise<Client> {
+  const client = await Client.new({
+    rpcUrl: env.rpcUrl,
+    contractConfig: env.contractConfig,
+    circuitsBaseUrl: env.circuitsBaseUrl,
+    circuitLock: env.circuitLock,
+    proverWorkerUrl: env.proverWorkerUrl,
+    storageWorkerUrl: env.storageWorkerUrl,
+    bootnodeUrl: env.bootnodeUrl,
+  });
+  await client.sync();
+  return client;
+}
 
-  // 2. fresh, unlinkable identity for the purchase
-  const fresh = Keypair.random();
+export interface ShieldedBuyParams {
+  env: SppEnv;
+  usdcAmount: bigint; // stroops
+  depositor: { address: string; signer: WalletSigner }; // A: funds the shield
+  fresh: { address: string; signer: WalletSigner }; // B: fresh, unlinkable identity (minimally funded for fees)
+  basket: { symbol: string; vault: string };
+  /** Darwin's normal basket buy, executed from the fresh account B. */
+  buy: (
+    buyerAddress: string,
+    buyerSigner: WalletSigner,
+    vault: string,
+    amountUsdc: bigint,
+  ) => Promise<{ hash: string }>;
+}
 
-  // 3. withdraw from the pool to the fresh address (the dep→withdraw link stays private inside the pool)
-  await p.spp.withdrawTo(p.poolId, p.usdcAmount, fresh.publicKey());
+/** A shields -> private transfer to B's keys -> B unshields -> B buys. Returns B + tx hashes. */
+export async function shieldedBuy(
+  p: ShieldedBuyParams,
+): Promise<{ fresh: string; hash: string; shieldHashes: string[]; withdrawHashes: string[] }> {
+  const { env } = p;
+  const client = await buildClient(env);
 
-  // 4. give the fresh address a little XLM for fees (sponsor / fee-bump), so the buy pays for itself
-  await p.sponsorFees(fresh.publicKey());
+  // A: shield USDC into the pool
+  const a = await client.account(
+    { networkPassphrase: env.networkPassphrase, userAddress: p.depositor.address },
+    p.depositor.signer,
+  );
+  if (!(await a.isRegistered())) await a.registerPublicKeys();
+  const aPool: PrivatePool = await a.pool({ poolContract: env.usdcPoolContract });
+  const shield = await aPool.deposit(p.usdcAmount);
 
-  // 5. the fresh address buys the basket — shares land here, with no on-chain tie to the depositor
-  const { hash } = await p.buy(fresh, p.basket.vault, p.usdcAmount);
+  // B: fresh identity; register its privacy keys so A can transfer notes to them
+  const b = await client.account(
+    { networkPassphrase: env.networkPassphrase, userAddress: p.fresh.address },
+    p.fresh.signer,
+  );
+  if (!(await b.isRegistered())) await b.registerPublicKeys();
+  const bKeys = await b.privacyKeys();
 
-  // 6. (optional, Phase A) deposit the shares into confidential-DXBC to also hide the amount held.
-  return { fresh: fresh.publicKey(), hash };
+  // A -> B private transfer INSIDE the pool (the unlink: no on-chain A->B edge)
+  await aPool.transferToKeys(bKeys.notePublicKey, bKeys.encryptionPublicKey, p.usdcAmount);
+  await client.sync();
+
+  // B unshields to its own address, then buys the basket from there
+  const bPool: PrivatePool = await b.pool({ poolContract: env.usdcPoolContract });
+  const withdraw = await bPool.withdraw(p.usdcAmount, p.fresh.address);
+  const { hash } = await p.buy(p.fresh.address, p.fresh.signer, p.basket.vault, p.usdcAmount);
+
+  return { fresh: p.fresh.address, hash, shieldHashes: shield.hashes, withdrawHashes: withdraw.hashes };
 }
