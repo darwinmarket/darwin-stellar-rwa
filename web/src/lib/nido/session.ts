@@ -139,7 +139,7 @@ export function loadSession(account: string): Session | undefined {
 	return session
 }
 
-export function saveSession(session: Session) {
+function saveSession(session: Session) {
 	localStorage.setItem(STORAGE + session.account, JSON.stringify(session))
 	changed()
 }

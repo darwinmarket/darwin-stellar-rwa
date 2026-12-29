@@ -12,8 +12,8 @@
 
 import { Account, Contract, Address, StrKey, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr } from "@stellar/stellar-sdk";
 import { PASSPHRASE, RPC_URL, USDC } from "../config";
-import { enrollSecureKey, hasSecureKey, unlockSession } from "./vault";
 import {
+  activeSession,
   requestSession,
   sessionStatus,
   submitWithSession,
@@ -76,13 +76,6 @@ export function sessionReady(address: string, side: "buy" | "sell", basket: { sy
   return sessionStatus(address, tradeGrants(side, basket)).state === "ready";
 }
 
-/** Flow C setup: encrypt a fresh session key behind a device passkey (first time), then grant its
- *  rules on Nido. MUST run from a user gesture. Navigates away for the Nido grants. */
-export async function enableSecureTrading(address: string, basket: Basket): Promise<never> {
-  if (!hasSecureKey(address)) await enrollSecureKey(address); // Touch ID ×2 (register + encrypt)
-  return startSession(address, basket);
-}
-
 /** Send the owner to Nido to approve every rule for buy AND sell (navigates away; resume on return). */
 export function startSession(address: string, basket: Basket): Promise<never> {
   const all = allTradeGrants(basket);
@@ -106,7 +99,8 @@ export async function tradeViaSession(
   const status = sessionStatus(address, grants);
   if (status.state !== "ready") throw new NeedsSession(grants, status);
 
-  const session = await unlockSession(address); // Touch ID → decrypt the session key in-page
+  const session = activeSession(address);
+  if (!session) throw new NeedsSession(grants, status);
 
   const raw = new TransactionBuilder(new Account(SIM_SOURCE, "0"), { fee: "1000000", networkPassphrase: PASSPHRASE })
     .addOperation(new Contract(basket.vault).call(side, addr(address), i128(amount), i128(min)))
@@ -134,4 +128,36 @@ export async function resumeAppSession(): Promise<import("./session").ResumeResu
 async function requestResume() {
   const { resumeSession } = await import("./session");
   return resumeSession({ base: NIDO_BASE, server, networkPassphrase: PASSPHRASE });
+}
+
+// --- Option B: a passkey confirmation per trade -----------------------------
+// Instead of one grant that then signs every trade silently, force a fresh Nido grant ceremony
+// (redirect → passkey → return) for each trade, then run the armed order on return. A toggle; the
+// session-key flow above stays the default.
+
+const PENDING_KEY = "darwin-stellar.pending-trade";
+
+export type PendingTrade = { account: string; symbol: string; side: "buy" | "sell"; amount: string; min: string };
+
+/** Remember the order to run when we get back from the grant ceremony. */
+export function armPendingTrade(t: PendingTrade): void {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(t));
+}
+/** Read and clear the armed order (one-shot). */
+export function takePendingTrade(): PendingTrade | null {
+  const raw = localStorage.getItem(PENDING_KEY);
+  if (!raw) return null;
+  localStorage.removeItem(PENDING_KEY);
+  try { return JSON.parse(raw) as PendingTrade; } catch { return null; }
+}
+
+/** Force a grant ceremony for just this trade's side (navigates away; resume + run on return). */
+export function regrantForTrade(address: string, side: "buy" | "sell", basket: Basket): Promise<never> {
+  const vault = vaultGrant(basket);
+  const token = side === "buy" ? usdcGrant() : sharesGrant(basket);
+  // The token grant is the per-trade passkey tap (it re-authorizes the spend/burn for this trade).
+  // Keep the vault grant standing — include it only when it isn't granted yet — so a routine trade
+  // is a single tap, and buys skip the cap prompt entirely (the USDC grant already carries a cap).
+  const grants = sessionStatus(address, [vault]).state === "ready" ? [token] : [vault, token];
+  return requestSession({ account: address, grants, base: NIDO_BASE, friendbotUrl });
 }
