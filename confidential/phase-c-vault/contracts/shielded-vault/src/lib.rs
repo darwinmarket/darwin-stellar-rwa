@@ -123,6 +123,7 @@ pub struct Withdrawn {
     pub nullifier: BytesN<32>,
     pub to: Address,
     pub amount: i128,
+    pub change_commitment: BytesN<32>, // the appended USDC change leaf (so observers can rebuild the tree)
 }
 
 #[contract]
@@ -270,7 +271,7 @@ impl ShieldedVault {
         TokenClient::new(&e, &cfg.usdc).transfer(&e.current_contract_address(), &to, &amount_out);
         // the unspent remainder stays shielded as a change note appended to the USDC tree
         Self::append(&e, Tree::Usdc, &change_commitment)?;
-        Withdrawn { nullifier, to, amount: amount_out }.publish(&e);
+        Withdrawn { nullifier, to, amount: amount_out, change_commitment }.publish(&e);
         Ok(())
     }
 

@@ -16,6 +16,9 @@ import { formatUnits, parseUnits, toNum, useData } from "../../lib/data";
 import { balanceShort } from "../../lib/darwin/format";
 import { addr, i128, simulateAs, write } from "../../lib/stellar";
 import { armPendingTrade, isSmartAccount, regrantForTrade } from "../../lib/nido/trade";
+import { confidentialBuy, confidentialSell, confidentialShares, quoteBuyShares, quoteSellUsdc } from "../../lib/confidential/shieldedVault";
+import { isConfidential } from "../../lib/confidential/config";
+import { subscribe as subscribeNotes } from "../../lib/confidential/noteStore";
 import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
 import { useToast } from "./Toast";
@@ -60,10 +63,19 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
   const [buyAmount, setBuyAmount] = useState("");
   const [sellAmount, setSellAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [, setConfTick] = useState(0);
+
+  // Confidential trading is on for every basket with a shielded vault, for classic (G-address) wallets.
+  // It's invisible to the UI: the same Buy/Sell card, but the position is held as private notes and a
+  // trade routes deposit -> shielded buy (buy) / shielded sell -> withdraw (sell) under the hood.
+  const smart = address ? isSmartAccount(address) : false;
+  const conf = !!address && !smart && isConfidential(symbol);
+  // Re-render when the local note store changes (a confidential position moved).
+  useEffect(() => subscribeNotes(() => setConfTick((t) => t + 1)), []);
 
   const buying = side === "buy";
   const usdc = balances?.usdc ?? null;
-  const shares = balances?.shares[symbol] ?? null;
+  const shares = conf ? (address ? confidentialShares(address, symbol) : 0n) : balances?.shares[symbol] ?? null;
   const balLoading = balances == null;
   const buyBase = parseUnits(buyAmount);
   const sellBase = parseUnits(sellAmount);
@@ -80,21 +92,68 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
 
   const buyQuote = useQuote(
     address && buyBase > 0n && !buyOver
-      ? () => simulateAs<bigint>(address, basket.vault, "buy", [addr(address), i128(buyBase), i128(0n)])
+      ? conf
+        ? () => Promise.resolve(quoteBuyShares(symbol, buyBase))
+        : () => simulateAs<bigint>(address, basket.vault, "buy", [addr(address), i128(buyBase), i128(0n)])
       : null,
-    `${address}:${symbol}:buy:${buyBase}:${buyOver}`,
+    `${address}:${symbol}:buy:${buyBase}:${buyOver}:${conf}`,
   );
   const sellQuote = useQuote(
     address && sellBase > 0n && !sellOver
-      ? () => simulateAs<bigint>(address, basket.vault, "sell", [addr(address), i128(sellBase), i128(0n)])
+      ? conf
+        ? () => Promise.resolve(quoteSellUsdc(symbol, sellBase))
+        : () => simulateAs<bigint>(address, basket.vault, "sell", [addr(address), i128(sellBase), i128(0n)])
       : null,
-    `${address}:${symbol}:sell:${sellBase}:${sellOver}`,
+    `${address}:${symbol}:sell:${sellBase}:${sellOver}:${conf}`,
   );
 
   async function trade() {
     if (!address) return;
     const kind = side;
     const amount = kind === "buy" ? buyBase : sellBase;
+
+    // Confidential path (classic wallets): a buy is deposit + shielded buy (one wallet signature, for the
+    // deposit; the shielded buy is relayed), a sell is shielded sell + withdraw (both relayed). No ZK is
+    // surfaced — same card, same flow, the position just lives as private notes on this device.
+    if (conf) {
+      setBusy(true);
+      const id = toast.push({
+        type: "loading",
+        title: kind === "buy" ? `Buying ${name}…` : `Selling ${name}…`,
+        message: kind === "buy" ? "Confirm in your wallet; settling privately." : "Settling privately…",
+      });
+      try {
+        if (kind === "buy") {
+          const r = await confidentialBuy(symbol, amount, address, sign);
+          toast.update(id, {
+            type: "success",
+            title: `Bought ${balanceShort(toNum(r.shares ?? 0n))} ${symbol} ✓`,
+            message: `${basket.constituents.length} assets, held privately.`,
+            action: r.hash ? { label: "View tx", onClick: () => window.open(`${EXPLORER}/tx/${r.hash}`, "_blank", "noopener") } : undefined,
+          });
+          logTrade(address, { kind, symbol, name, amount: formatUnits(amount, 7, 2), unit: "USDC", tx: r.hash });
+          setBuyAmount("");
+        } else {
+          const r = await confidentialSell(symbol, amount, address);
+          toast.update(id, {
+            type: "success",
+            title: `Sold for ${formatUnits(r.usdc ?? 0n, 7, 2)} USDC ✓`,
+            message: "USDC is back in your wallet.",
+            action: r.hash ? { label: "View tx", onClick: () => window.open(`${EXPLORER}/tx/${r.hash}`, "_blank", "noopener") } : undefined,
+          });
+          logTrade(address, { kind, symbol, name, amount: balanceShort(toNum(amount)), unit: symbol, tx: r.hash });
+          setSellAmount("");
+        }
+        setConfTick((t) => t + 1);
+        refresh();
+      } catch (e) {
+        toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: String((e as Error)?.message ?? e) });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const quote = kind === "buy" ? buyQuote.value : sellQuote.value;
     const min = quote != null ? (quote * (10_000n - SLIPPAGE_BPS)) / 10_000n : 0n;
     // Nido smart account: confirm every trade with a fresh passkey grant (redirect -> Touch ID ->

@@ -7,11 +7,16 @@
  * hero, one allocation bar, holdings list with the cash row last.
  */
 
-import { CSSProperties, useMemo } from "react";
+import { CSSProperties, useEffect, useMemo, useState } from "react";
 
 import { BASKETS, type Basket } from "../../lib/baskets";
 import { toNum, useData } from "../../lib/data";
 import { assetColor } from "../../lib/darwin/assetColor";
+import { useWallet } from "../../lib/wallet";
+import { isConfidential } from "../../lib/confidential/config";
+import { confidentialShares } from "../../lib/confidential/shieldedVault";
+import { subscribe as subscribeNotes } from "../../lib/confidential/noteStore";
+import { isSmartAccount } from "../../lib/nido/trade";
 
 const MONO = "var(--font-mono-stack)";
 
@@ -52,7 +57,25 @@ export function PortfolioTab({
   onGoBaskets: () => void;
 }) {
   const { navs, balances } = useData();
-  const shares = balances?.shares ?? null;
+  const { address } = useWallet();
+  const [confTick, setConfTick] = useState(0);
+  useEffect(() => subscribeNotes(() => setConfTick((t) => t + 1)), []);
+  const smart = address ? isSmartAccount(address) : false;
+  // Merge confidential (shielded-vault note) positions into the holdings map so the portfolio reflects
+  // private holdings transparently, right next to any public ones.
+  const baseShares = balances?.shares ?? null;
+  const shares = useMemo(() => {
+    if (!baseShares) return baseShares;
+    if (!address || smart) return baseShares;
+    const merged: Record<string, bigint> = { ...baseShares };
+    for (const b of BASKETS) {
+      if (!isConfidential(b.symbol)) continue;
+      const s = confidentialShares(address, b.symbol);
+      if (s > 0n) merged[b.symbol] = (merged[b.symbol] ?? 0n) + s;
+    }
+    return merged;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseShares, address, smart, confTick]);
   const cash = balances ? toNum(balances.usdc) : 0;
   const cashLoading = balances == null;
   const values: ValueMap = useMemo(() => {
