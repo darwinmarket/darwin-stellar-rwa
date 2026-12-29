@@ -130,6 +130,17 @@ is reused as-is. A denominated instance was deployed and the new behavior valida
   i.e. it passed the denom gate and the real UltraHonk verifier cleanly returned false (no host panic) —
   valid denominations flow through to proof verification exactly as intended.
 
+Then the FULL proven chain was replayed on the denominated vault (the hardened deposit proof binds amount
+1000000 and has no tree-state dependency; buy/sell/withdraw proofs are membership proofs against the
+deterministic roots the same leaves reproduce), confirming the denomination gate composes with real proofs:
+- deposit `amount=1000000` (valid denom) with the REAL proof → `Deposited`, USDC root = `00b37b3a...e659`
+  = **R1**, matching the client-computed root; `next_index` 0→1.
+- buy (relayer, NAV pinned from the fixed basket = 1e7) → `Bought`; Share root = `000a43bc...6736`.
+- sell → `Sold`; USDC root = `0043f819...5ada`.
+- withdraw partial `amount_out=400000` (valid denom) + change note → `Withdrawn` to the bound recipient;
+  USDC `next_index` = 3 (deposit, sell-output, change).
+- negatives on this instance: withdraw replay → `#3 NullifierUsed`; (deposit/withdraw non-denom → `#9` above).
+
 The residual privacy work is operational, not a contract bug: a large anonymity set per denomination,
 relayer diversity (so the fee-payer doesn't re-link), and timing decorrelation. Production MUST configure a
 denomination set (an empty set disables the check). A third-party audit is still required before real assets.

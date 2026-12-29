@@ -87,6 +87,14 @@
       "withdraw_non_denom": "amount_out 123456 -> #9 BadDenom (before root/proof)",
       "valid_denom_passthrough": "amount 1000000 w/ bad proof -> #4 BadProof (past the denom gate; verifier cleanly returns false)"
     },
-    "privacy": "public boundary amounts are now uniform -> deposits and withdrawals cannot be re-linked by value; residual work is operational (anonymity-set size, relayer diversity, timing)"
+    "privacy": "public boundary amounts are now uniform -> deposits and withdrawals cannot be re-linked by value; residual work is operational (anonymity-set size, relayer diversity, timing)",
+    "fullProvenChain": {
+      "deposit": "amount=1000000 (valid denom), REAL proof -> Deposited; USDC root=00b37b3a...e659 (=R1, matches client); next_index 0->1",
+      "buy": "relayer-submitted, NAV pinned (fixed basket 1e7) -> Bought; Share root=000a43bc...6736",
+      "sell": "-> Sold; USDC root=0043f819...5ada",
+      "withdraw": "partial amount_out=400000 (valid denom) + change note -> Withdrawn to bound recipient; USDC next_index=3",
+      "replay": "withdraw replay -> #3 NullifierUsed",
+      "conclusion": "the denomination gate composes with the real UltraHonk proof flow; all roots deterministic and matching the prior validated chain"
+    }
   }
 }
