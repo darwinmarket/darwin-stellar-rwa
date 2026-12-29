@@ -43,18 +43,21 @@ const sharesLabel = (sym: string) => `s-${sym}`.slice(0, 20);
  * touches the vault (sell) and the basket's share token (transfer). The vault rule grants both buy and
  * sell under one label so the two sides share it.
  */
-export function tradeGrants(
-  side: "buy" | "sell",
-  basket: { symbol: string; vault: string; shares: string },
-): Grant[] {
-  const vault: Grant = { target: basket.vault, functions: ["buy", "sell"], duration: "24h", label: vaultLabel(basket.symbol) };
-  if (side === "buy") {
-    // USDC under a generous daily cap (testnet) so normal buys never hit #3221.
-    const usdc: Grant = { target: USDC, functions: ["transfer"], duration: "24h", limit: { amount: "100000", period: "day" }, label: "t-usdc" };
-    return [vault, usdc];
-  }
-  const shares: Grant = { target: basket.shares, functions: ["transfer"], duration: "24h", label: sharesLabel(basket.symbol) };
-  return [vault, shares];
+type Basket = { symbol: string; vault: string; shares: string };
+
+// A buy calls vault.buy -> USDC.transfer(user, vault); a sell calls vault.sell -> shares.burn(user).
+// So the token grants differ by side: USDC transfer for buys, share-token BURN for sells (NOT transfer).
+const vaultGrant = (b: Basket): Grant => ({ target: b.vault, functions: ["buy", "sell"], duration: "24h", label: vaultLabel(b.symbol) });
+const usdcGrant = (): Grant => ({ target: USDC, functions: ["transfer"], duration: "24h", limit: { amount: "100000", period: "day" }, label: "t-usdc" });
+const sharesGrant = (b: Basket): Grant => ({ target: b.shares, functions: ["burn"], duration: "24h", label: sharesLabel(b.symbol) });
+
+export function tradeGrants(side: "buy" | "sell", basket: Basket): Grant[] {
+  return side === "buy" ? [vaultGrant(basket), usdcGrant()] : [vaultGrant(basket), sharesGrant(basket)];
+}
+
+/** Every rule a basket needs for BOTH buy and sell, so one approval covers the whole session. */
+export function allTradeGrants(basket: Basket): Grant[] {
+  return [vaultGrant(basket), usdcGrant(), sharesGrant(basket)];
 }
 
 /** Thrown when the session doesn't yet cover a trade; the UI catches it and calls `startSession`. */
@@ -73,10 +76,11 @@ export function sessionReady(address: string, side: "buy" | "sell", basket: { sy
   return sessionStatus(address, tradeGrants(side, basket)).state === "ready";
 }
 
-/** Send the owner to Nido to approve the rules a trade needs (navigates away; resume on return). */
-export function startSession(address: string, side: "buy" | "sell", basket: { symbol: string; vault: string; shares: string }): Promise<never> {
-  const status = sessionStatus(address, tradeGrants(side, basket));
-  const ask = status.state === "ask" ? status.ask : tradeGrants(side, basket);
+/** Send the owner to Nido to approve every rule for buy AND sell (navigates away; resume on return). */
+export function startSession(address: string, basket: Basket): Promise<never> {
+  const all = allTradeGrants(basket);
+  const status = sessionStatus(address, all);
+  const ask = status.state === "ask" ? status.ask : all;
   return requestSession({ account: address, grants: ask, base: NIDO_BASE, friendbotUrl });
 }
 

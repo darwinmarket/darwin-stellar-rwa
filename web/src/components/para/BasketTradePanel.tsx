@@ -155,7 +155,7 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
   const cta = needsFunds
     ? { label: "Add funds", onClick: () => onDeposit?.(), disabled: !onDeposit }
     : needsSession
-      ? { label: "Enable trading", onClick: () => { if (address) void startSession(address, side, basket); }, disabled: busy }
+      ? { label: "Enable trading", onClick: () => { if (address) void startSession(address, basket); }, disabled: busy }
       : { label: busy ? (buying ? "Buying…" : "Selling…") : `${buying ? "Buy" : "Sell"} ${symbol}`, onClick: trade, disabled: ctaDisabled };
 
   return (

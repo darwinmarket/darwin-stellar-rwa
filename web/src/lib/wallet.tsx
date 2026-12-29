@@ -97,30 +97,64 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setConnecting(true);
     try {
       let a: string;
+      let saved: { method: ConnectMethod; walletId?: string | null; address?: string };
       if (m === "demo") {
         a = demoKeypair().publicKey();
         setWalletName("Demo wallet");
+        saved = { method: "demo" };
       } else {
         const kit = await loadKit();
+        let usedId = walletId ?? null;
         if (walletId) {
           kit.setWallet(walletId);
           a = (await kit.fetchAddress()).address;
         } else {
           a = (await kit.authModal()).address;
+          usedId = kit.selectedModule?.productId ?? null;
         }
         setWalletName(kit.selectedModule?.productName ?? "Stellar wallet");
+        saved = { method: "kit", walletId: usedId, address: a };
       }
       setAddress(a);
       setMethod(m);
-      localStorage.setItem(LAST_KEY, m);
+      localStorage.setItem(LAST_KEY, JSON.stringify(saved));
     } finally {
       setConnecting(false);
     }
   }, []);
 
-  // A returning demo user is reconnected silently (no prompt involved). Kit wallets need a click.
+  // Reconnect a returning user across reloads/redirects. Demo silently reuses its key; a kit wallet
+  // (incl. Nido) restores the saved address and re-selects the module so trading keeps working —
+  // no redirect, no second prompt. (Nido trades sign in-page with the session key, not the kit.)
   useEffect(() => {
-    if (localStorage.getItem(LAST_KEY) === "demo" && localStorage.getItem(DEMO_KEY)) void connect("demo");
+    const raw = localStorage.getItem(LAST_KEY);
+    if (!raw) return;
+    let saved: { method?: string; walletId?: string | null; address?: string } | null = null;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      saved = raw === "demo" ? { method: "demo" } : null; // migrate the old plain-string format
+    }
+    if (!saved) return;
+    if (saved.method === "demo" && localStorage.getItem(DEMO_KEY)) {
+      void connect("demo");
+      return;
+    }
+    if (saved.method === "kit" && saved.walletId && saved.address) {
+      const wid = saved.walletId;
+      const adr = saved.address;
+      void (async () => {
+        try {
+          const kit = await loadKit();
+          kit.setWallet(wid);
+          setAddress(adr);
+          setMethod("kit");
+          setWalletName(kit.selectedModule?.productName ?? "Stellar wallet");
+        } catch {
+          /* a failed restore just leaves the user disconnected */
+        }
+      })();
+    }
   }, [connect]);
 
   const disconnect = useCallback(async () => {

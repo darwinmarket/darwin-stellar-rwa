@@ -104,7 +104,9 @@ export function useData(): DataState {
     queryKey: ["darwin", "balances", address],
     queryFn: () => loadBalances(address as string),
     enabled: !!address,
-    refetchInterval: 30_000,
+    refetchInterval: 8_000,
+    refetchOnWindowFocus: true,
+    staleTime: 2_000,
   });
   const refresh = useCallback(() => {
     void qc.invalidateQueries({ queryKey: ["darwin"] });
