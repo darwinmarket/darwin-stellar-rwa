@@ -37,6 +37,18 @@ The ShieldedVault now calls the verifier for real (no stub). Demonstrated live o
    UltraHonk verifier **verified the ZK proof on-chain** (else it would return `BadProof`=#4) -> **Bought** event.
 3. replaying the same `buy` was rejected with `Error(Contract, #3)` = **NullifierUsed** -> double-spend protection works.
 
-`sell` and `withdraw` are wired the same way (their VKs are registered); a funded end-to-end smoke for
-them is pending consistent witnesses. Remaining TODO: on-chain incremental Merkle (replace the root-ring),
-an oracle NAV band, and the canonical Address<->Field binding for `withdraw`.
+### All four operations demonstrated on-chain
+Every vault operation was then exercised live on testnet (vault `CCVYEHTDZ724QWXEWSNU46WJZSQI7V2C5Q7ZYSUEOH5W5JO7HX7VBAYH`, verifier `CCH4EAOWQBLK45PHZL2LGUQ2ILEM4ECATY3SLI254UF7FN3QPWV2PODA`), each verifying a
+real keccak UltraHonk proof on-chain:
+- **deposit** -> `Deposited` (locks public USDC into a note).
+- **buy** -> `Bought` (spend USDC note -> share note; proof verified on-chain; replay rejected with #3).
+- **sell** -> `Sold` (spend share note -> USDC note; the share-root was seeded by a prior `buy`).
+- **withdraw** -> `Withdrawn` + USDC `transfer` out of the vault (spend USDC note -> public payout; vault
+  balance went 2 -> 1).
+
+Witness recipe (all notes at index 0 of a zero tree, nav=1, fee_bps=0): a USDC/share note is
+`hash3(secret, amount, blinding)`, its nullifier `hash2(secret, 0)`, an output note
+`hash3(secret_out, out_val, blinding_out)`; `sell`/`buy` conserve value as `out*10000 == in*(10000-fee)`.
+
+Remaining TODO: an on-chain incremental Merkle (replace the recent-roots ring so a submitted root is
+provably the contract's own), an oracle NAV band, and the canonical Address<->Field binding for `withdraw`.

@@ -19,7 +19,12 @@
     "sell": 3
   },
   "demonstrated": {
-    "flow": "deposit -> buy (ZK proof verified on-chain) -> replay rejected (#3 NullifierUsed)",
-    "result": "Bought event emitted; double-spend blocked"
+    "operations_on_chain": [
+      "deposit->Deposited",
+      "buy->Bought (proof verified)",
+      "sell->Sold (proof verified)",
+      "withdraw->Withdrawn + USDC released (proof verified)"
+    ],
+    "replay": "same buy rejected with #3 NullifierUsed"
   }
 }
