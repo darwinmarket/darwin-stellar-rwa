@@ -2,8 +2,8 @@
 use keccak256::keccak256;
 
 global TREE_DEPTH: u32 = 8;
-// NAV is a USD price at the oracle's 14-decimal scale; this converts it against 7-decimal token amounts.
-global PRICE_SCALE: Field = 100000000000000;
+// NAV (nav_per_share) is in USDC base units per whole share (7-dec), same scale the basket reports.
+global PRICE_SCALE: Field = 10000000;
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).

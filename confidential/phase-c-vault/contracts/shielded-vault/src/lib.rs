@@ -14,7 +14,8 @@
 //! contract's own. Two trees: USDC notes (deposits + sell outputs) and SHARE notes (buy outputs). A ring
 //! of recent roots is kept so a proof made against a slightly older root still validates.
 //!
-//! The NAV band is REAL (reads the Reflector oracle, rejects off-band nav) and the Address<->Field
+//! The NAV band reads the REAL basket NAV per share from on-chain state (and transitively the oracle,
+//! which reverts on stale prices), rejecting off-band nav. The Address<->Field
 //! binding for `withdraw` is REAL (recipient public input is derived on-chain from `to`). Testnet R&D only.
 
 use soroban_sdk::{
@@ -34,10 +35,21 @@ pub trait VerifierInterface {
     fn verify_proof(circuit_type: u32, public_inputs: Bytes, proof: Bytes) -> bool;
 }
 
-#[contractclient(name = "OracleClient")]
-pub trait OracleInterface {
-    fn price(token: Address) -> i128;
-    fn decimals() -> u32;
+// Darwin basket NAV view (read the real per-share backing from on-chain state).
+#[contracttype]
+#[derive(Clone)]
+pub struct NavView {
+    pub nav_per_share: i128, // USDC base units per whole share (7-dec)
+    pub tvl: i128,
+    pub supply: i128,
+    pub prices: Vec<i128>,
+    pub holdings: Vec<i128>,
+    pub weights_bps: Vec<u32>,
+}
+
+#[contractclient(name = "BasketClient")]
+pub trait BasketInterface {
+    fn nav() -> NavView;
 }
 
 #[contracterror]
@@ -73,10 +85,10 @@ pub enum DataKey {
 pub struct Config {
     pub usdc: Address,
     pub verifier: Address,
-    pub oracle: Address,
+    pub oracle: Address,   // (informational) the oracle the basket prices against
     pub fee_bps: u32,
-    pub nav_ref: Address,
-    pub nav_band_bps: u32,
+    pub basket: Address,   // Darwin basket contract; its nav() gives the real per-share NAV
+    pub nav_band_bps: u32, // allowed NAV deviation from the real basket NAV, in bps
 }
 
 #[contractevent]
@@ -250,8 +262,11 @@ impl ShieldedVault {
     fn spend(e: &Env, nullifier: &BytesN<32>) {
         e.storage().persistent().set(&DataKey::Nullifier(nullifier.clone()), &true);
     }
+    // nav must sit within nav_band_bps of the REAL basket NAV per share (read from on-chain state).
+    // basket.nav() prices every constituent through the oracle, which reverts on a stale price, so this
+    // also enforces oracle staleness transitively.
     fn nav_in_band(e: &Env, cfg: &Config, nav: i128) -> bool {
-        let p = OracleClient::new(e, &cfg.oracle).price(&cfg.nav_ref);
+        let p = BasketClient::new(e, &cfg.basket).nav().nav_per_share;
         if p <= 0 {
             return false;
         }
