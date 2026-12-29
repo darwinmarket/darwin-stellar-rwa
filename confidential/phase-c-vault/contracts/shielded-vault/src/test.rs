@@ -82,6 +82,7 @@ fn setup_with(reject: bool, stale_basket: bool) -> Fixture {
         oracle: Address::generate(&e),
         fee_bps: 0,
         basket,
+        denoms: Vec::from_array(&e, [100_000i128, 400_000, 1_000_000]),
     };
     let vault = ShieldedVaultClient::new(&e, &e.register(ShieldedVault, (cfg,)));
     let user = Address::generate(&e);
@@ -206,7 +207,60 @@ fn constructor_rejects_fee_over_cap() {
     let usdc = e.register_stellar_asset_contract_v2(admin.clone()).address();
     let cfg = Config {
         usdc, verifier: Address::generate(&e), oracle: Address::generate(&e),
-        fee_bps: 10001, basket: Address::generate(&e),
+        fee_bps: 10001, basket: Address::generate(&e), denoms: Vec::new(&e),
     };
     let _ = e.register(ShieldedVault, (cfg,)); // must panic (fee over cap)
+}
+
+#[test]
+fn deposit_non_denomination_is_rejected() {
+    // 999 is not one of the configured denominations -> BadDenom (public amounts must be uniform)
+    let f = setup(false);
+    let r = f.vault.try_deposit(&f.user, &999, &bn(&f.e, 1), &Bytes::new(&f.e));
+    assert_eq!(r, Err(Ok(crate::Error::BadDenom)));
+}
+
+#[test]
+fn withdraw_non_denomination_is_rejected() {
+    // amount_out 123_456 is not a configured denomination -> BadDenom, rejected before the proof check
+    let f = setup(false);
+    f.vault.deposit(&f.user, &1_000_000, &bn(&f.e, 1), &Bytes::new(&f.e));
+    let root = f.vault.root(&Tree::Usdc);
+    let r = f.vault.try_withdraw(&Bytes::new(&f.e), &root, &bn(&f.e, 2), &123_456, &f.user, &bn(&f.e, 7));
+    assert_eq!(r, Err(Ok(crate::Error::BadDenom)));
+}
+
+#[test]
+fn empty_denomination_set_allows_any_amount() {
+    // a vault configured with NO denominations (feature off) accepts an arbitrary (non-round) amount
+    let e = Env::default();
+    e.mock_all_auths();
+    let admin = Address::generate(&e);
+    let sac = e.register_stellar_asset_contract_v2(admin.clone());
+    let usdc = sac.address();
+    let verifier = e.register(MockVerifierOk, ());
+    let basket = e.register(MockBasket, ());
+    let cfg = Config {
+        usdc: usdc.clone(), verifier, oracle: Address::generate(&e),
+        fee_bps: 0, basket, denoms: Vec::new(&e),
+    };
+    let vault = ShieldedVaultClient::new(&e, &e.register(ShieldedVault, (cfg,)));
+    let user = Address::generate(&e);
+    token::StellarAssetClient::new(&e, &usdc).mint(&user, &1_000_000_000);
+    vault.deposit(&user, &333_333, &bn(&e, 1), &Bytes::new(&e));
+    assert_eq!(vault.next_index(&Tree::Usdc), 1);
+}
+
+#[test]
+#[should_panic]
+fn constructor_rejects_nonpositive_denomination() {
+    let e = Env::default();
+    e.mock_all_auths();
+    let admin = Address::generate(&e);
+    let usdc = e.register_stellar_asset_contract_v2(admin.clone()).address();
+    let cfg = Config {
+        usdc, verifier: Address::generate(&e), oracle: Address::generate(&e),
+        fee_bps: 0, basket: Address::generate(&e), denoms: Vec::from_array(&e, [0i128]),
+    };
+    let _ = e.register(ShieldedVault, (cfg,)); // must panic (denomination <= 0)
 }

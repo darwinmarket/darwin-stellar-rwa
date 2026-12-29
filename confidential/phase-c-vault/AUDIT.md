@@ -55,6 +55,6 @@ review and states the trust assumptions and known limitations honestly.
 - **Deposit auth vs. privacy** — `deposit` is owner-signed (it pulls USDC); only spends are relayer-able.
 
 ## Reproduce / verify
-- Contract tests: `cd contracts/shielded-vault && cargo test` (9 tests).
+- Contract tests: `cd contracts/shielded-vault && cargo test` (15 tests).
 - Circuit tests: `cd circuits && nargo test` (7 tests).
 - On-chain smokes + the keccak/Merkle match: see `ONCHAIN.md` and `circuits/scripts/note_crypto.py`.

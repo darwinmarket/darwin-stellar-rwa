@@ -27,10 +27,12 @@ successfully"; and the vault `buy` ran the proof through the on-chain UltraHonk 
 - **C:** DONE and validated on testnet — verify, nullifiers, trustless on-chain Merkle (depth 20), NAV
   oracle band, in-browser prover, PLUS the hardening round: **proven deposit** (amount↔commitment, closes
   mint-from-nothing), **96-bit range checks** (sound conservation), **relayer/fee abstraction**, **real
-  basket NAV + staleness**, **Address↔Field binding**, **change notes** (partial spends). Full chain
-  deposit→buy(relayer)→sell→withdraw + 3 negatives (#3/#4/#5) pass on-chain; 10 contract + 7 circuit tests
-  green. Remaining: **third-party audit** (external) + the open privacy items (uniform denominations, a
-  large anonymity set, relayer diversity, fee-rounding bands) before any real-asset use.
+  basket NAV + staleness**, **Address↔Field binding**, **change notes** (partial spends), **boundary
+  denominations** (the two cleartext on-chain amounts `deposit.amount`/`withdraw.amount_out` are restricted
+  to a configured denomination set → `#9 BadDenom`, so public values are uniform and can't re-link a deposit
+  to a withdrawal). Full chain deposit→buy(relayer)→sell→withdraw + negatives (#3/#4/#8) pass on-chain; 15
+  contract + 7 circuit tests green. Remaining: **third-party audit** (external); the residual privacy work
+  is operational (a large anonymity set per denomination, relayer diversity, fee-rounding bands).
 - **Compliance:** global view key + KYC association set before any real-asset use. All of this is testnet
   R&D; mainnet waits on upstream OZ/SPP audits + a trusted-setup ceremony.
 

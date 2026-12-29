@@ -19,7 +19,10 @@
 //! favorable price. Value conservation is a floor (rounding dust stays in the pool). All field-valued
 //! inputs must be in canonical 248-bit form (unique encoding -> no proof-replay multi-spend). The
 //! Address<->Field binding for `withdraw` derives the recipient on-chain from `to`. Nullifiers are
-//! domain-tagged per tree and their storage TTL is bumped so a spent note can never resurface. Testnet R&D.
+//! domain-tagged per tree and their storage TTL is bumped so a spent note can never resurface. The only
+//! cleartext on-chain amounts -- `deposit.amount` and `withdraw.amount_out` -- are restricted to a
+//! configured denomination set, so public values are uniform and cannot re-link deposits to withdrawals.
+//! Testnet R&D.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
@@ -70,6 +73,7 @@ pub enum Error {
     WrongFee = 6,
     TreeFull = 7,
     NonCanonical = 8, // a field-valued BytesN<32> input was not in canonical 248-bit form
+    BadDenom = 9,     // a PUBLIC boundary amount was not one of the configured denominations
 }
 
 #[contracttype]
@@ -96,6 +100,7 @@ pub struct Config {
     pub oracle: Address,   // (informational) the oracle the basket prices against
     pub fee_bps: u32,
     pub basket: Address,   // Darwin basket contract; its nav() gives the real per-share NAV (pinned on-chain)
+    pub denoms: Vec<i128>, // allowed PUBLIC deposit/withdraw amounts; empty = feature off (any amount)
 }
 
 #[contractevent]
@@ -130,6 +135,12 @@ impl ShieldedVault {
         if cfg.fee_bps > 10000 {
             panic_with_error!(&e, Error::WrongFee);
         }
+        // a configured denomination must be strictly positive (a zero/negative denom would be a footgun)
+        for d in cfg.denoms.iter() {
+            if d <= 0 {
+                panic_with_error!(&e, Error::ZeroAmount);
+            }
+        }
         e.storage().instance().set(&DataKey::Config, &cfg);
         Self::tree_init(&e, Tree::Usdc);
         Self::tree_init(&e, Tree::Share);
@@ -148,6 +159,9 @@ impl ShieldedVault {
             return Err(Error::NonCanonical);
         }
         let cfg = Self::cfg(&e);
+        if !Self::denom_ok(&cfg, amount) {
+            return Err(Error::BadDenom);
+        }
         let mut pi = Bytes::new(&e);
         Self::put_u(&e, &mut pi, amount as u128);
         Self::put_bn(&e, &mut pi, &commitment);
@@ -235,6 +249,9 @@ impl ShieldedVault {
             return Err(Error::NonCanonical);
         }
         let cfg = Self::cfg(&e);
+        if !Self::denom_ok(&cfg, amount_out) {
+            return Err(Error::BadDenom);
+        }
         if !Self::root_known(&e, Tree::Usdc, &root) {
             return Err(Error::UnknownRoot);
         }
@@ -307,6 +324,22 @@ impl ShieldedVault {
     // are DISTINCT nullifier/commitment keys here -> the same proof could be replayed to multi-spend.
     fn canon(b: &BytesN<32>) -> bool {
         b.to_array()[0] == 0
+    }
+
+    // A PUBLIC boundary amount is allowed iff no denomination set is configured (empty = feature off) or
+    // it exactly equals one of the configured denominations. Enforcing this on deposit.amount and
+    // withdraw.amount_out makes every cleartext on-chain amount uniform, so deposits and withdrawals can
+    // no longer be re-linked by their value -- the anonymity set is everyone who used the same denom.
+    fn denom_ok(cfg: &Config, amount: i128) -> bool {
+        if cfg.denoms.is_empty() {
+            return true;
+        }
+        for d in cfg.denoms.iter() {
+            if d == amount {
+                return true;
+            }
+        }
+        false
     }
 
     // --- public-input encoding ---
