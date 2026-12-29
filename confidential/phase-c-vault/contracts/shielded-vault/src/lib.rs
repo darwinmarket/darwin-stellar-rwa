@@ -4,24 +4,25 @@
 //! Confidential deposit -> NAV-priced private shares -> private redeem, via zero-knowledge proofs
 //! (UltraHonk) over note commitments. Observers see only commitments, nullifiers and roots.
 //!
-//! The ZK verification is REAL: `buy`/`sell`/`withdraw` each encode the circuit's public inputs and call
-//! a deployed UltraHonk verifier (`config.verifier`) whose `verify_proof` returned `true` on-chain for the
-//! shielded-buy circuit (see ../ONCHAIN.md). The verifier's VKs and the proofs are keccak-oracle
-//! (--oracle_hash keccak), which is what the on-chain verifier recomputes.
+//! The ZK verification is REAL: `buy`/`sell`/`withdraw` encode the circuit's public inputs and call a
+//! deployed UltraHonk verifier (`config.verifier`); proofs are keccak-oracle (see ../ONCHAIN.md).
 //!
-//! The NAV band is REAL: `nav_in_band` reads the Reflector oracle (`config.oracle`) and rejects a `nav`
-//! outside `nav_band_bps` of the reference token's price. The Address<->Field binding is REAL: `withdraw`
-//! derives the recipient public input on-chain from `to` (keccak of its XDR, 248-bit), so a proof cannot
-//! be redirected. Still TODO: maintain the Merkle tree ON-CHAIN with the circuit's hash so a submitted
-//! root is provably the contract's own (today it keeps a ring of recently submitted roots). Testnet R&D only.
+//! The Merkle trees are maintained ON-CHAIN (no trusted root-ring): `deposit`/`buy`/`sell` append their
+//! output commitment to an incremental Merkle tree the contract owns, computing the new root with the
+//! SAME hash the circuits use -- keccak256 truncated to 248 bits -- so a submitted root is provably the
+//! contract's own. Two trees: USDC notes (deposits + sell outputs) and SHARE notes (buy outputs). A ring
+//! of recent roots is kept so a proof made against a slightly older root still validates.
+//!
+//! The NAV band is REAL (reads the Reflector oracle, rejects off-band nav) and the Address<->Field
+//! binding for `withdraw` is REAL (recipient public input is derived on-chain from `to`). Testnet R&D only.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
 };
 
-const ROOT_RING: u32 = 32; // how many recent roots stay acceptable
-// verifier circuit-type slots (match register_verification_key on config.verifier)
+const DEPTH: u32 = 8; // Merkle depth (256 leaves per tree; prototype size)
+const ROOT_RING: u32 = 32; // recent roots kept acceptable per tree
 const CT_WITHDRAW: u32 = 1;
 const CT_BUY: u32 = 2;
 const CT_SELL: u32 = 3;
@@ -46,25 +47,34 @@ pub enum Error {
     BadProof = 4,
     OffNav = 5,
     WrongFee = 6,
+    TreeFull = 7,
+}
+
+#[contracttype]
+#[derive(Clone, Copy)]
+pub enum Tree {
+    Usdc,
+    Share,
 }
 
 #[contracttype]
 pub enum DataKey {
     Config,
-    UsdcRoots,
-    ShareRoots,
+    Filled(Tree),    // Vec<BytesN<32>> length DEPTH: cached left-subtree roots
+    NextIndex(Tree), // u32: next free leaf index
+    Roots(Tree),     // Vec<BytesN<32>>: recent roots ring
     Nullifier(BytesN<32>),
 }
 
 #[contracttype]
 #[derive(Clone)]
 pub struct Config {
-    pub usdc: Address,     // USDC SAC
-    pub verifier: Address, // UltraHonk verifier contract (OZ confidential_verifier_example)
-    pub oracle: Address,   // NAV oracle (Reflector)
+    pub usdc: Address,
+    pub verifier: Address,
+    pub oracle: Address,
     pub fee_bps: u32,
-    pub nav_ref: Address,  // token whose oracle price anchors the NAV band
-    pub nav_band_bps: u32, // allowed NAV deviation from the oracle price, in bps
+    pub nav_ref: Address,
+    pub nav_band_bps: u32,
 }
 
 #[contractevent]
@@ -96,36 +106,35 @@ pub struct ShieldedVault;
 impl ShieldedVault {
     pub fn __constructor(e: Env, cfg: Config) {
         e.storage().instance().set(&DataKey::Config, &cfg);
-        let empty: Vec<BytesN<32>> = Vec::new(&e);
-        e.storage().instance().set(&DataKey::UsdcRoots, &empty);
-        e.storage().instance().set(&DataKey::ShareRoots, &empty);
+        Self::tree_init(&e, Tree::Usdc);
+        Self::tree_init(&e, Tree::Share);
     }
 
-    /// Lock a PUBLIC usdc amount into a fresh USDC note `commitment` the depositor controls.
-    /// `new_root` is the USDC-tree root after appending `commitment`.
-    pub fn deposit(e: Env, from: Address, amount: i128, commitment: BytesN<32>, new_root: BytesN<32>) -> Result<(), Error> {
+    /// Lock a PUBLIC usdc amount into a fresh USDC note `commitment`; the contract appends it to the
+    /// USDC tree and the new root becomes spendable.
+    pub fn deposit(e: Env, from: Address, amount: i128, commitment: BytesN<32>) -> Result<(), Error> {
         from.require_auth();
         if amount <= 0 {
             return Err(Error::ZeroAmount);
         }
         let cfg = Self::cfg(&e);
         TokenClient::new(&e, &cfg.usdc).transfer(&from, &e.current_contract_address(), &amount);
-        Self::push_root(&e, DataKey::UsdcRoots, new_root);
+        Self::append(&e, Tree::Usdc, &commitment)?;
         Deposited { commitment, amount }.publish(&e);
         Ok(())
     }
 
-    /// Spend a USDC note -> mint a confidential share note at the public NAV. Public inputs:
-    /// [root, nullifier, share_commitment, nav, fee_bps]. Nothing about the buyer or the spent note is revealed.
+    /// Spend a USDC note -> mint a share note at the public NAV. Public inputs:
+    /// [root, nullifier, share_commitment, nav, fee_bps].
     pub fn buy(
         e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, share_commitment: BytesN<32>,
-        nav: i128, fee_bps: u32, new_share_root: BytesN<32>,
+        nav: i128, fee_bps: u32,
     ) -> Result<(), Error> {
         let cfg = Self::cfg(&e);
         if fee_bps != cfg.fee_bps {
             return Err(Error::WrongFee);
         }
-        Self::guard(&e, &cfg, DataKey::UsdcRoots, &root, nav, &nullifier)?;
+        Self::guard(&e, &cfg, Tree::Usdc, &root, nav, &nullifier)?;
         let mut pi = Bytes::new(&e);
         Self::put_bn(&e, &mut pi, &root);
         Self::put_bn(&e, &mut pi, &nullifier);
@@ -136,22 +145,22 @@ impl ShieldedVault {
             return Err(Error::BadProof);
         }
         Self::spend(&e, &nullifier);
-        Self::push_root(&e, DataKey::ShareRoots, new_share_root);
+        Self::append(&e, Tree::Share, &share_commitment)?;
         Bought { nullifier, share_commitment }.publish(&e);
         Ok(())
     }
 
-    /// Spend a share note -> mint a confidential USDC note at the public NAV. Public inputs:
+    /// Spend a share note -> mint a USDC note at the public NAV. Public inputs:
     /// [root, nullifier, usdc_commitment, nav, fee_bps].
     pub fn sell(
         e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, usdc_commitment: BytesN<32>,
-        nav: i128, fee_bps: u32, new_usdc_root: BytesN<32>,
+        nav: i128, fee_bps: u32,
     ) -> Result<(), Error> {
         let cfg = Self::cfg(&e);
         if fee_bps != cfg.fee_bps {
             return Err(Error::WrongFee);
         }
-        Self::guard(&e, &cfg, DataKey::ShareRoots, &root, nav, &nullifier)?;
+        Self::guard(&e, &cfg, Tree::Share, &root, nav, &nullifier)?;
         let mut pi = Bytes::new(&e);
         Self::put_bn(&e, &mut pi, &root);
         Self::put_bn(&e, &mut pi, &nullifier);
@@ -162,23 +171,22 @@ impl ShieldedVault {
             return Err(Error::BadProof);
         }
         Self::spend(&e, &nullifier);
-        Self::push_root(&e, DataKey::UsdcRoots, new_usdc_root);
+        Self::append(&e, Tree::Usdc, &usdc_commitment)?;
         Sold { nullifier, usdc_commitment }.publish(&e);
         Ok(())
     }
 
-    /// Spend a USDC note -> release PUBLIC usdc to `to`. Public inputs: [root, nullifier, amount_out, recipient].
-    /// The recipient public input is the CONTRACT's canonical encoding of `to`, so a proof made for one
-    /// recipient cannot be redirected to another (the Address<->Field binding).
+    /// Spend a USDC note -> release PUBLIC usdc to `to`. Public inputs: [root, nullifier, amount_out,
+    /// recipient]; the recipient public input is the contract's canonical encoding of `to`, so a proof
+    /// made for one recipient cannot be redirected.
     pub fn withdraw(
-        e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, amount_out: i128,
-        to: Address,
+        e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, amount_out: i128, to: Address,
     ) -> Result<(), Error> {
         if amount_out <= 0 {
             return Err(Error::ZeroAmount);
         }
         let cfg = Self::cfg(&e);
-        if !Self::root_known(&e, DataKey::UsdcRoots, &root) {
+        if !Self::root_known(&e, Tree::Usdc, &root) {
             return Err(Error::UnknownRoot);
         }
         Self::not_spent(&e, &nullifier)?;
@@ -200,14 +208,22 @@ impl ShieldedVault {
     pub fn config(e: Env) -> Config {
         Self::cfg(&e)
     }
+    /// Current Merkle root of a tree.
+    pub fn root(e: Env, tree: Tree) -> BytesN<32> {
+        let roots: Vec<BytesN<32>> = e.storage().instance().get(&DataKey::Roots(tree)).unwrap();
+        roots.last().unwrap()
+    }
+    /// Next free leaf index of a tree (number of leaves appended so far).
+    pub fn next_index(e: Env, tree: Tree) -> u32 {
+        e.storage().instance().get(&DataKey::NextIndex(tree)).unwrap_or(0)
+    }
 
-    // --- internals ---
+    // --- shared checks ---
     fn cfg(e: &Env) -> Config {
         e.storage().instance().get(&DataKey::Config).unwrap()
     }
-    // shared pre-checks for buy/sell: root known, nav in band, nullifier fresh
-    fn guard(e: &Env, cfg: &Config, key: DataKey, root: &BytesN<32>, nav: i128, nullifier: &BytesN<32>) -> Result<(), Error> {
-        if !Self::root_known(e, key, root) {
+    fn guard(e: &Env, cfg: &Config, tree: Tree, root: &BytesN<32>, nav: i128, nullifier: &BytesN<32>) -> Result<(), Error> {
+        if !Self::root_known(e, tree, root) {
             return Err(Error::UnknownRoot);
         }
         if !Self::nav_in_band(e, cfg, nav) {
@@ -224,28 +240,6 @@ impl ShieldedVault {
     fn spend(e: &Env, nullifier: &BytesN<32>) {
         e.storage().persistent().set(&DataKey::Nullifier(nullifier.clone()), &true);
     }
-    fn put_bn(e: &Env, pi: &mut Bytes, b: &BytesN<32>) {
-        pi.append(&Bytes::from_array(e, &b.to_array()));
-    }
-    // append an unsigned integer as a 32-byte big-endian BN254 field element
-    fn put_u(e: &Env, pi: &mut Bytes, v: u128) {
-        let mut buf = [0u8; 32];
-        buf[16..32].copy_from_slice(&v.to_be_bytes());
-        pi.append(&Bytes::from_array(e, &buf));
-    }
-    fn push_root(e: &Env, key: DataKey, root: BytesN<32>) {
-        let mut roots: Vec<BytesN<32>> = e.storage().instance().get(&key).unwrap_or(Vec::new(e));
-        roots.push_back(root);
-        while roots.len() > ROOT_RING {
-            roots.pop_front();
-        }
-        e.storage().instance().set(&key, &roots);
-    }
-    fn root_known(e: &Env, key: DataKey, root: &BytesN<32>) -> bool {
-        let roots: Vec<BytesN<32>> = e.storage().instance().get(&key).unwrap_or(Vec::new(e));
-        roots.iter().any(|r| &r == root)
-    }
-    // nav must sit within nav_band_bps of the oracle's current price for the reference token
     fn nav_in_band(e: &Env, cfg: &Config, nav: i128) -> bool {
         let p = OracleClient::new(e, &cfg.oracle).price(&cfg.nav_ref);
         if p <= 0 {
@@ -254,12 +248,89 @@ impl ShieldedVault {
         let band = p * (cfg.nav_band_bps as i128) / 10000;
         nav >= p - band && nav <= p + band
     }
-    // canonical Address -> BN254 field: keccak256 of the address XDR, truncated to 248 bits (top byte
-    // zeroed) so it always fits a field element. The prover derives the recipient the same way.
-    fn encode_address(e: &Env, a: &Address) -> BytesN<32> {
-        let h = e.crypto().keccak256(&a.clone().to_xdr(e)).to_array();
+
+    // --- public-input encoding ---
+    fn put_bn(e: &Env, pi: &mut Bytes, b: &BytesN<32>) {
+        pi.append(&Bytes::from_array(e, &b.to_array()));
+    }
+    fn put_u(e: &Env, pi: &mut Bytes, v: u128) {
         let mut buf = [0u8; 32];
-        buf[1..32].copy_from_slice(&h[1..32]);
-        BytesN::from_array(e, &buf)
+        buf[16..32].copy_from_slice(&v.to_be_bytes());
+        pi.append(&Bytes::from_array(e, &buf));
+    }
+    // canonical Address -> 248-bit field: keccak256 of the address XDR, top byte zeroed to fit the field
+    fn encode_address(e: &Env, a: &Address) -> BytesN<32> {
+        Self::trunc(e, &e.crypto().keccak256(&a.clone().to_xdr(e)).to_array())
+    }
+
+    // --- keccak-truncated hash (matches the circuits) ---
+    fn trunc(e: &Env, h: &[u8; 32]) -> BytesN<32> {
+        let mut out = [0u8; 32];
+        out[1..32].copy_from_slice(&h[1..32]); // drop top byte -> 248-bit
+        BytesN::from_array(e, &out)
+    }
+    fn hash2(e: &Env, a: &BytesN<32>, b: &BytesN<32>) -> BytesN<32> {
+        let mut buf = Bytes::from_array(e, &a.to_array());
+        buf.append(&Bytes::from_array(e, &b.to_array()));
+        Self::trunc(e, &e.crypto().keccak256(&buf).to_array())
+    }
+
+    // --- on-chain incremental Merkle ---
+    // Z[0]=0, Z[i+1]=hash2(Z[i],Z[i]); returns [Z[0]..Z[DEPTH-1]].
+    fn zeros_vec(e: &Env) -> Vec<BytesN<32>> {
+        let mut v = Vec::new(e);
+        let mut z = BytesN::from_array(e, &[0u8; 32]);
+        let mut i = 0;
+        while i < DEPTH {
+            v.push_back(z.clone());
+            z = Self::hash2(e, &z, &z);
+            i += 1;
+        }
+        v
+    }
+    fn tree_init(e: &Env, tree: Tree) {
+        let zeros = Self::zeros_vec(e);
+        e.storage().instance().set(&DataKey::Filled(tree), &zeros);
+        e.storage().instance().set(&DataKey::NextIndex(tree), &0u32);
+        // empty-tree root = Z[DEPTH] = hash2(Z[DEPTH-1], Z[DEPTH-1])
+        let top = zeros.get(DEPTH - 1).unwrap();
+        let empty_root = Self::hash2(e, &top, &top);
+        let mut roots: Vec<BytesN<32>> = Vec::new(e);
+        roots.push_back(empty_root);
+        e.storage().instance().set(&DataKey::Roots(tree), &roots);
+    }
+    fn append(e: &Env, tree: Tree, leaf: &BytesN<32>) -> Result<(), Error> {
+        let idx: u32 = e.storage().instance().get(&DataKey::NextIndex(tree)).unwrap();
+        if idx >= (1u32 << DEPTH) {
+            return Err(Error::TreeFull);
+        }
+        let zeros = Self::zeros_vec(e);
+        let mut filled: Vec<BytesN<32>> = e.storage().instance().get(&DataKey::Filled(tree)).unwrap();
+        let mut cur = leaf.clone();
+        let mut i = idx;
+        let mut level = 0u32;
+        while level < DEPTH {
+            if i % 2 == 0 {
+                filled.set(level, cur.clone());
+                cur = Self::hash2(e, &cur, &zeros.get(level).unwrap());
+            } else {
+                cur = Self::hash2(e, &filled.get(level).unwrap(), &cur);
+            }
+            i /= 2;
+            level += 1;
+        }
+        e.storage().instance().set(&DataKey::Filled(tree), &filled);
+        e.storage().instance().set(&DataKey::NextIndex(tree), &(idx + 1));
+        let mut roots: Vec<BytesN<32>> = e.storage().instance().get(&DataKey::Roots(tree)).unwrap();
+        roots.push_back(cur);
+        while roots.len() > ROOT_RING {
+            roots.pop_front();
+        }
+        e.storage().instance().set(&DataKey::Roots(tree), &roots);
+        Ok(())
+    }
+    fn root_known(e: &Env, tree: Tree, root: &BytesN<32>) -> bool {
+        let roots: Vec<BytesN<32>> = e.storage().instance().get(&DataKey::Roots(tree)).unwrap_or(Vec::new(e));
+        roots.iter().any(|r| &r == root)
     }
 }

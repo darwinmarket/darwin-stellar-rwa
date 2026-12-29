@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SUPERSEDED: circuits now use keccak256 + depth 8 and the vault owns the Merkle tree. For the on-chain
+# flow use scripts/note_crypto.py to build witnesses against the contract's root. This remains a local-only
+# prove+verify demo of the buy circuit's constraints.
 # End-to-end proof of the REAL Darwin shielded-BUY circuit: build a consistent witness (a Merkle note
 # with zero siblings, NAV=1, fee=0 so shares_out=amount), then compile -> execute -> prove -> verify the
 # buy circuit. Proves Merkle membership + nullifier derivation + NAV value-conservation + share
