@@ -1,0 +1,14 @@
+{
+  "name": "darwin-shielded-prover",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "In-browser UltraHonk prover for the Darwin shielded-vault Noir circuits (keccak oracle)",
+  "dependencies": {
+    "@noir-lang/noir_js": "1.0.0-beta.9",
+    "@aztec/bb.js": "0.87.0"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}
