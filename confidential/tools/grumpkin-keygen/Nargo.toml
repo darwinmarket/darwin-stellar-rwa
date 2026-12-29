@@ -1,0 +1,7 @@
+[package]
+name = "grumpkin_keygen"
+type = "bin"
+authors = ["Darwin"]
+compiler_version = ">=1.0.0"
+
+[dependencies]
