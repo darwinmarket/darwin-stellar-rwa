@@ -1,0 +1,43 @@
+# Darwin on Stellar
+
+> Darwin turns a whole investment strategy into a single token on Stellar: one trade buys a diversified basket of tokenized real-world assets, and a zero-knowledge layer keeps your positions private while the vault stays fully verifiable on-chain.
+
+Darwin baskets are Soroban tokens backed by fixed units of tokenized real-world assets and crypto (treasuries, private credit, corporate bonds, gold, crypto, tokenized equities). Spend USDC once and the vault buys every constituent in a single transaction; sell and you get your pro-rata USDC back. Prices come on-chain from Reflector (SEP-40) for crypto/FX/gold, and from a settable (RedStone-style) feed for equities and invented instruments. New this build: a confidential shielded vault (Noir circuits + UltraHonk verified on-chain on Soroban) where deposits, holdings and spends are unlinkable via note commitments, nullifiers and contract-owned Merkle trees, while NAV is pinned on-chain.
+
+Honesty note: this is a testnet build on Stellar testnet (protocol 29). USDC is the real Circle testnet USDC; the RWA constituents (USDY, BENJI, treasuries, bonds) and the tokenized equities are Darwin SEP-41 stand-in tokens priced to mirror their real references — no custody of real assets. The confidential prover runs server-side (the witness never leaves the machine) and is enabled on local runs; the public deploy runs the public basket flow.
+
+## Try the demo
+- [Darwin home](https://app.darwin.market/stellar): the basket grid, hero and live index charts.
+- [Big Tech basket (DXSTK)](https://app.darwin.market/stellar?b=DXSTK): tokenized NVDA/AAPL/MSFT/GOOGL/AMZN; open the trade card to buy.
+- [Stellar Ecosystem (DXSE)](https://app.darwin.market/stellar?b=DXSE): XLM 60% + USDY/BENJI/AQUA.
+- [Realiz — private credit (DXPC)](https://app.darwin.market/stellar?b=DXPC): tokenized private-debt bonds tracking real credit markets.
+- [Talwex — corporate bonds (DXCB)](https://app.darwin.market/stellar?b=DXCB): tokenized investment-grade corporate bonds.
+- [Global T-Bills (DXTB)](https://app.darwin.market/stellar?b=DXTB): Ondo USDY, Franklin BENJI, Spiko euro T-bills, UK gilts.
+- [All-Weather (DXAW)](https://app.darwin.market/stellar?b=DXAW): treasuries, gold, BTC, euro bills, LatAm sovereigns.
+
+## Code
+- [README](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/README.md): what Darwin is and how it works.
+- [Shielded vault contract (Soroban/Rust)](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/contracts/shielded-vault/src/lib.rs): on-chain Merkle trees, nullifiers, pinned NAV, canonical-encoding anti-replay, denominations.
+- [Deposit circuit (Noir)](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/circuits/deposit/src/main.nr): binds the note value to the public amount.
+- [Buy circuit (Noir)](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/circuits/buy/src/main.nr): Merkle membership + nullifier + floor value-conservation at the pinned NAV.
+- [Withdraw circuit (Noir)](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/circuits/withdraw/src/main.nr): partial spend + change note + recipient binding.
+- [Basket vault contract](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/contracts/basket/src/lib.rs): one trade buys/sells the whole basket.
+- [Oracle adapter](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/contracts/oracle/src/lib.rs): Reflector (SEP-40) + fixed/settable feeds with yield accrual.
+- [In-browser prover](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/prover/prover.ts): noir_js + bb.js, keccak oracle.
+- [Confidential orchestration (web)](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/web/src/lib/confidential/shieldedVault.ts): deposit -> shielded buy / sell -> withdraw, transparently in the UI.
+- [STATUS](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/STATUS.md): current state of every phase.
+- [AUDIT readiness + threat model](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/AUDIT.md): what to scrutinize before real assets.
+
+## On-chain addresses (Stellar testnet)
+- [UltraHonk ZK verifier](https://stellar.expert/explorer/testnet/contract/CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD): verifies every confidential proof on-chain (keccak oracle).
+- [Shielded vault — Big Tech](https://stellar.expert/explorer/testnet/contract/CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ): confidential deposit/buy/sell/withdraw for DXSTK.
+- [Basket vault — Big Tech (DXSTK)](https://stellar.expert/explorer/testnet/contract/CC24J43VDJQYDLSRRY3PBAI3W2TFVS5URHV3QDQY4XPASJYHBOWZZ5YZ): the public basket.
+- [Oracle](https://stellar.expert/explorer/testnet/contract/CD3MX4TDCIS223HDIUTO4VYFZ4A33M24INXZCJD5X4MIGIYOQ7JM6VRD): on-chain prices.
+- [Market](https://stellar.expert/explorer/testnet/contract/CBMDYXTAKW3WN2ALKMUJVMBO73H767QTZQBBHSOY6E6DHBL2Q5KYSAAC): mints/burns constituents at the oracle price.
+- [USDC (Circle testnet SAC)](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA): the settlement asset.
+
+## Optional
+- [Full dossier (llms-full.txt)](https://app.darwin.market/stellar/llms-full.txt): architecture, the walls we hit, error codes, and every deployed address.
+- [Internal security review + fixes](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/INTERNAL-REVIEW.md): two adversarial passes; C1/H2 vulnerabilities found and fixed.
+- [Relayer / privacy model](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/RELAYER.md): why spends are relayed, and relayer diversity.
+- [On-chain validation log](https://raw.githubusercontent.com/darwin-miden/darwin-stellar/main/confidential/phase-c-vault/ONCHAIN.md): every testnet transaction proving the flow end to end.

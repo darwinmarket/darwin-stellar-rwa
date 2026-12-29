@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2a1c0e"/><stop offset="1" stop-color="#9c6a1e"/></linearGradient></defs>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  <text x="72" y="190" font-family="Helvetica,Arial,sans-serif" font-size="128" font-weight="800" fill="#fff8f0">Darwin</text>
+  <text x="76" y="300" font-family="Helvetica,Arial,sans-serif" font-size="54" font-weight="700" fill="#fff8f0">One token, a whole strategy.</text>
+  <text x="76" y="372" font-family="Helvetica,Arial,sans-serif" font-size="36" fill="#f0e2c8">Baskets of tokenized real-world assets on Stellar —</text>
+  <text x="76" y="420" font-family="Helvetica,Arial,sans-serif" font-size="36" fill="#f0e2c8">now with zero-knowledge privacy.</text>
+  <text x="76" y="556" font-family="Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#e6aa5a">app.darwin.market/stellar</text>
+</svg>

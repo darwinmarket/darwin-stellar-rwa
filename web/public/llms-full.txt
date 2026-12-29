@@ -1,0 +1,199 @@
+# Darwin on Stellar — full dossier
+
+One token, a whole strategy — now with zero-knowledge privacy. Live demo:
+https://app.darwin.market/stellar  ·  Repo: https://github.com/darwin-miden/darwin-stellar
+
+This file is the verifiable long-form version of the project: the problem, what Darwin does and why
+it is not just a lending front-end, the contract-by-contract architecture, what the testnet forced on
+us, the walls we hit (with what each one taught us and the exact error codes), and every deployed
+address plus the commands to re-check it all. It deliberately includes the bugs and the things that
+failed, because a submission that lists only what worked is unverifiable.
+
+================================================================================
+## The problem
+================================================================================
+Everything on a public chain is public. Any observer can see exactly who holds which assets, in what
+size, and when they traded. For real-world-asset and wealth products — treasuries, private credit,
+tokenized equities — that transparency is a dealbreaker: funds and family offices will not put their
+book on a billboard, and front-runners love a visible portfolio. At the same time, assembling,
+pricing and rebalancing a dozen tokenized instruments by hand is painful for ordinary users.
+
+Darwin solves both at once. First, access: one Stellar transaction buys a whole diversified basket of
+tokenized real-world assets, self-custodied, settling in one ledger. Second, and new this build:
+confidentiality without trust — a zero-knowledge layer keeps holdings and trades private while the
+vault's backing and NAV stay fully verifiable on-chain. Private positions, public proof of solvency.
+
+================================================================================
+## What Darwin does, and why it is not a lending front
+================================================================================
+A Darwin basket is a token backed by fixed units of several constituents. Spend USDC once and a
+Soroban vault buys every constituent on an internal market at the oracle price, then mints you basket
+shares; sell and it burns shares and returns your pro-rata USDC. The number on each basket is an
+index (base 100 at inception) — the basket's fixed units priced at market over time, i.e. its track
+record — while what one token is actually backed by (vault value / supply) is read on-chain in the
+trade card. This is a structured-product primitive, not a money market: there is no lending, no
+borrow APY, no liquidation. (Darwin does have a Blend-backed leverage product, Amplify, built
+separately; the hackathon centerpiece here is the confidential basket vault.)
+
+The confidential layer is a note/UTXO mixer, in the spirit of Tornado/Zcash, specialised to baskets:
+- You deposit USDC and get a hidden note. commitment = hash3(secret, amount, blinding). A ZK proof
+  binds the note's hidden value to the public deposited amount, so you cannot mint a note worth more
+  than you locked.
+- You buy basket shares by spending the note: a proof shows Merkle membership of the note, derives a
+  domain-tagged nullifier (so the same note cannot be spent twice), and proves value conservation at
+  an on-chain-pinned NAV. The spend takes no signature — it is authorized by the proof — so it is
+  relayed, and your identity is never on it.
+- Sell (share note -> USDC note) and withdraw (USDC note -> your wallet, recipient bound into the
+  proof so it cannot be redirected) mirror the same pattern, with change notes for partial spends.
+
+The only public facts are commitments, nullifiers and Merkle roots. The link between your identity
+and your holdings is broken cryptographically; the vault's reserves remain provable.
+
+================================================================================
+## Architecture, contract by contract
+================================================================================
+Public basket stack (contracts/):
+- token (SEP-41): one wasm serving three roles — basket shares, constituents, and test USDC. A
+  constituent's admin is the market, so the market mints on buy and burns on sell. Public faucet for
+  test USDC only; 7 decimals for shares/USDC, 12 for constituents.
+- oracle: a Reflector (SEP-40) adapter with a built-in fixed/settable price path. Each token maps to
+  a Feed = { source: Reflector(oracle, asset) | Fixed(price), apy_bps, t0 }. Fixed feeds accrue yield
+  (a stablebond that "earns"); equities use a Fixed snapshot a keeper can refresh. Prices are USD,
+  14 decimals; price() reverts on a stale feed.
+- market: an infinite-depth AMM at the oracle price. It is the admin of every listed constituent, so
+  buy mints and sell burns; sell pays from a USDC reserve, with a configurable spread.
+- basket: the vault. buy(user, usdc_in, min_shares) splits USDC across legs, buys each on the market,
+  mints shares; sell(user, shares, min_usdc) does the reverse. nav() returns nav_per_share + holdings
+  + weights, the single read every screen uses and the price the confidential fixture is seeded from.
+
+Confidential stack (confidential/phase-c-vault/):
+- shielded-vault (Soroban/Rust): deposit / buy / sell / withdraw, each verifying a real UltraHonk
+  proof on-chain via a deployed verifier. Two contract-owned incremental Merkle trees (USDC notes,
+  share notes), depth 20, hashed with keccak256 truncated to 248 bits — the SAME hash the Noir
+  circuits use — so a submitted root is provably the contract's own. A nullifier set blocks replay.
+  NAV is pinned on-chain from the basket (not caller-supplied). A recent-roots ring lets a proof made
+  against a slightly older root still verify.
+- circuits (Noir): deposit (amount<->commitment binding), buy/sell (membership + nullifier + floor
+  value-conservation at the pinned NAV, 96-bit range checks), withdraw (partial spend + change note +
+  recipient binding). Keccak-oracle VKs.
+- prover: noir_js + bb.js at the exact toolchain versions (nargo 1.0.0-beta.9, bb 0.87.0), keccak
+  oracle. Runs as a server route so the heavy WASM stays off the browser and the witness stays local.
+- web (web/src/lib/confidential/): a TypeScript note-crypto that reproduces the on-chain keccak hash
+  byte-for-byte (validated: client-computed root == on-chain root), event-based Merkle reconstruction,
+  a localStorage note store, and orchestration wired transparently into the same Buy/Sell buttons.
+
+Ecosystem composition: Reflector (pricing), Blend (yield/leverage, Amplify), Nido (passkey smart
+accounts), a RedStone-style feed for equities. Settlement is the real Circle testnet USDC SAC.
+
+================================================================================
+## What the testnet imposed
+================================================================================
+Everything settles in Circle's existing USDC SAC — we do not deploy USDC. Constituents are Darwin
+SEP-41 stand-in tokens priced to mirror real references (Ondo USDY $1.10 +4.5% APY, Franklin BENJI
+$1.00 +4.1%, euro/UK/MX/BR bills via Reflector FX, gold via Reflector XAU, BTC/ETH/XLM via the
+CEX/DEX feed, equities from a live-market snapshot). Each basket launches at $1 NAV with units frozen
+at launch prices. The confidential vault pins NAV via a fixed-NAV fixture seeded from the basket's
+live NAV at deploy, because a drifting live NAV between proving and submission would make the proof's
+nav disagree with the contract's pinned nav and fail.
+
+================================================================================
+## The walls we hit, and what each taught us (with error codes)
+================================================================================
+Zero-knowledge on Soroban has one unforgiving detail. UltraHonk proofs verify locally with the
+default poseidon2 oracle but the on-chain verifier returns false every time — the VK AND the proof
+must both be generated with --oracle_hash keccak (bb.js: { keccak: true }), and the circuit hash has
+to match Soroban's keccak256 byte-for-byte, truncated to 248 bits so every field element has a unique
+32-byte encoding.
+
+That truncation was also a vulnerability (internal review C1, CRITICAL). UltraHonk reduces each
+32-byte public input mod the scalar field r, so n, n+r, n+2r all verify the SAME proof but are
+DISTINCT nullifier keys — a replay-to-multi-spend. Fixed by rejecting any non-canonical field input
+(top byte != 0): error #8 NonCanonical. Verified: n+r and n-r both fail the check.
+
+A prover-chosen NAV was a risk-free drain (internal review H2, HIGH). nav was a caller input only
+checked to be within a band of the real price, so a prover could buy at p-band and sell at p+band for
+about +10.5% per cycle. Fixed: NAV is read on-chain from basket.nav() and pinned as the proof's nav
+input, and value conservation is a floor (dust stays in the pool). Off/stale NAV reverts: #5 OffNav.
+
+Proving does not fit in serverless. The first UltraHonk proof takes about 35s (SRS init); Vercel
+Hobby functions cap at 10s. The prover runs as a Node route where the witness never leaves the
+machine, gated off on the public deploy (NEXT_PUBLIC_CONFIDENTIAL=0) so the public path still works.
+
+The tree was not reconstructable from events. A client needs every appended leaf to build a
+membership path, but the Withdrawn event did not emit the change note it appended — so the tree could
+not be rebuilt from chain events alone. We added change_commitment to the event; now deposit
+(Deposited.commitment), sell (Sold.usdc_commitment), withdraw (Withdrawn.change_commitment) and buy
+(Bought.share_commitment) each carry their leaf, and event order == append order == leaf index.
+
+The CLI parses raw hex, not 0x hex. BytesN<32> arguments passed as 0x<hex> failed with "Invalid
+name" / "not parseable"; they must be raw hex. And registering a VK on the verifier needs
+--operator <admin>, or the call is rejected.
+
+A passkey account cannot sign a call into your contract. Nido smart accounts are in the wallet
+picker, but a Perch account's passkey signs only under its own admin rule: a call into the protocol
+comes back #3014 or #3002, by design. Acting for one means session keys, one rule per contract in the
+call's authorization tree, and a cap only a transfer can carry (#3223 otherwise). An account holds at
+most 11 rules; a twelfth is refused — a one-click multi-token faucet became twelve confirmations, so
+the core now mints the drip itself and asks nobody to authorize anything.
+
+Soroban's authorization is exactly one frame deep. A contract authorizes the call it makes itself and
+nothing below it, so a pool pulling tokens two frames down fails with Error(Auth, InvalidAction) and
+no hint which frame. Position contracts build InvokerContractAuthEntry trees with
+authorize_as_current_contract for every pull they are responsible for.
+
+RedStone closed its public gateways mid-build: 403 inside windows that grow every day, nothing from
+29 October. We kept the settable-oracle pattern and source equities from a live-market
+feed, with the keeper taking an authenticated gateway through configuration; when it has none it says
+what happened instead of "no gateway answered".
+
+Transient testnet RPC bit us once: a flaky window left some VKs unregistered mid-deploy and a buy came
+back #3401; re-registering the VKs fixed it — not a code bug, but worth stating.
+
+Contract error codes (shielded vault): #1 ZeroAmount, #2 UnknownRoot, #3 NullifierUsed, #4 BadProof,
+#5 OffNav, #6 WrongFee, #7 TreeFull, #8 NonCanonical, #9 BadDenom.
+
+================================================================================
+## Validation
+================================================================================
+Fully validated end to end on testnet: deposit (real proof, on-chain root matched the client-computed
+root) -> buy (relayer-submitted, NAV pinned) -> sell -> withdraw (partial + change note), plus the
+negatives replay (#3), bad proof (#4), non-canonical input (#8) and non-denomination (#9). 15 contract
+unit tests + 7 circuit tests pass. Two independent adversarial self-reviews found and fixed C1/H2/M3/L4
+and confirmed no further Critical/High/Medium. A third-party audit of the circuits and the trusted
+setup is the remaining gate before real assets.
+
+================================================================================
+## Deployed addresses (Stellar testnet) — explorer: stellar.expert/explorer/testnet/contract/<id>
+================================================================================
+UltraHonk ZK verifier: CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD
+Oracle:                CD3MX4TDCIS223HDIUTO4VYFZ4A33M24INXZCJD5X4MIGIYOQ7JM6VRD
+Market:                CBMDYXTAKW3WN2ALKMUJVMBO73H767QTZQBBHSOY6E6DHBL2Q5KYSAAC
+USDC (Circle SAC):     CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+
+Basket vaults:
+  DXSTK Big Tech:          CC24J43VDJQYDLSRRY3PBAI3W2TFVS5URHV3QDQY4XPASJYHBOWZZ5YZ
+  DXSE  Stellar Ecosystem: CDRO7W7PM6Y6DK6L6XCWRBO4H35S3FHABLNS6P77OHRTS3PSINWI7WPW
+  DXTB  Global T-Bills:     CCMAMVM3VCDFWCX6XDCAPMTRHXAQTTDUZRFLQWS3F7FVWREZ77BUYT5F
+  DXPC  Realiz (private credit): CCGYEMWUUZ5MPKMX5FVPZBMGVG7PSAEKZDHBTEP2IPWRUWEOQKN7AQRR
+  DXCB  Talwex (corporate bonds): CDVOH4QPZI3WYLN4TUYTJ5CQNNAMSAXWY6M6NR4NAN4DKASC6FEACUXW
+  DXAW  All-Weather:        CCJFUETNQIQKRMVOLBNS5VLVYHJNUE3AIZZK2ZXFK5HC2PMRE6XACNMX
+
+Confidential shielded vaults (share verifier CB63E6KJ..., fee 30 bps):
+  DXSTK: CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ
+  DXSE:  CDX2ZD7CKSUM6EWL3NCM2W7GCAMJG3XS5ENU45FMZVMTSVU5WI6NQXY2
+  DXTB:  CBJN2WNKMTZ437RWIXUHWXK3PSDKVUTZ754PJEM7P7UNJF6MSWC3PEV2
+  DXPC:  CB3OFUPDCDH4T6KYV75QJWVUS2XOJJMYTQKTRO5QANR54VT77PWLS6XB
+  DXCB:  CCWAY4IGM7DF4MFUZMNHONYHJSELJFTH2TJLWLM4QB3SJSK3VG4JWMPG
+  DXAW:  CD2QH623NIBZ7VYH5SSPI7FYUEYPL4UMDDZIFUBRX3RBYG24C5MWSIBN
+
+================================================================================
+## Re-check it yourself
+================================================================================
+# the confidential verifier returns true for a real deposit proof, and the contract's own Merkle root:
+stellar contract invoke --id CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ --network testnet -- root --tree '"Usdc"'
+stellar contract invoke --id CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ --network testnet -- config
+# a public basket's live NAV:
+stellar contract invoke --id CC24J43VDJQYDLSRRY3PBAI3W2TFVS5URHV3QDQY4XPASJYHBOWZZ5YZ --network testnet -- nav
+# tests:
+cd confidential/phase-c-vault/contracts/shielded-vault && cargo test     # 15 contract tests
+cd confidential/phase-c-vault/circuits/buy && nargo test                 # circuit tests
