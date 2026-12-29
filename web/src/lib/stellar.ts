@@ -190,7 +190,11 @@ async function writeViaRelayer<T = unknown>(
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(120)
     .build();
-  const sim = await server.simulateTransaction(raw);
+  // useUpgradedAuth:false records LEGACY v1 address auth, not the CAP-71 AddressV2 (SorobanCredentialsType
+  // value 2) that stellar-sdk 17 opts into by default. Nido's wallet SDK can't parse AddressV2 yet
+  // ("XDR Read Error: unknown SorobanCredentialsType member for value 2"), so it must receive a type-1
+  // Address credential to sign; the network still accepts v1 (AddressV2 only becomes mandatory later).
+  const sim = await server.simulateTransaction(raw, undefined, undefined, false);
   if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(simError(sim, method));
   // Cap the (inflated) recording-mode resource fee so the placeholder tx is valid; see RELAYER_FEE_CAP.
   try {
