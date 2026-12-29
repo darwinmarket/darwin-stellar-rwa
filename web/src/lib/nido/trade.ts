@@ -129,29 +129,3 @@ async function requestResume() {
   const { resumeSession } = await import("./session");
   return resumeSession({ base: NIDO_BASE, server, networkPassphrase: PASSPHRASE });
 }
-
-// --- Option B: a passkey confirmation per trade -----------------------------
-// Instead of one grant that then signs every trade silently, force a fresh Nido grant ceremony
-// (redirect → passkey → return) for each trade, then run the armed order on return. A toggle; the
-// session-key flow above stays the default.
-
-const PENDING_KEY = "darwin-stellar.pending-trade";
-
-export type PendingTrade = { account: string; symbol: string; side: "buy" | "sell"; amount: string; min: string };
-
-/** Remember the order to run when we get back from the grant ceremony. */
-export function armPendingTrade(t: PendingTrade): void {
-  localStorage.setItem(PENDING_KEY, JSON.stringify(t));
-}
-/** Read and clear the armed order (one-shot). */
-export function takePendingTrade(): PendingTrade | null {
-  const raw = localStorage.getItem(PENDING_KEY);
-  if (!raw) return null;
-  localStorage.removeItem(PENDING_KEY);
-  try { return JSON.parse(raw) as PendingTrade; } catch { return null; }
-}
-
-/** Force a grant ceremony for just this trade's side (navigates away; resume + run on return). */
-export function regrantForTrade(address: string, side: "buy" | "sell", basket: Basket): Promise<never> {
-  return requestSession({ account: address, grants: tradeGrants(side, basket), base: NIDO_BASE, friendbotUrl });
-}
