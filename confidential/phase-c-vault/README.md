@@ -64,3 +64,10 @@ UltraHonk verifier accepts):
 So the cryptographic core is real and runnable today. Remaining: a witness/prover for the full Merkle
 circuits (build a consistent tree + openings), the Soroban contract body (Merkle append, nullifier
 storage, verifier call, oracle band), and the in-browser client. Mainnet waits on upstream audits.
+
+## The real shielded-BUY circuit proves end-to-end (2026-10-26)
+`scripts/prove-buy-smoke.sh` builds a consistent witness and runs the **actual `buy` circuit** through
+`nargo execute` ("Circuit witness successfully solved") then `bb prove` -> `bb verify`
+("Proof verified successfully"). So Darwin's confidential buy -- Merkle membership of the USDC note +
+nullifier + NAV value-conservation + share commitment -- is a working zero-knowledge statement today,
+on the exact toolchain the on-chain UltraHonk verifier accepts.
