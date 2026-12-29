@@ -74,3 +74,22 @@ The four remaining Phase-C gaps are now closed and validated live on testnet.
 
 Reproduce the witness/root math with `circuits/scripts/note_crypto.py` (keccak-truncated hash2/hash3,
 zero-subtree roots, Merkle path, and the Address encoding).
+
+## Hardening + full end-to-end (2026-10-26)
+Final build (depth 20, proven deposit, 96-bit range checks, 14-dec→7-dec price scale, real basket NAV band
++ oracle staleness, Address↔Field binding, change notes, relayer). vault `CA5OW5YLYD6KU75MSC74XZT7CPNZMWUL32YFIKJZEMX6NMBUMRP6MONK`, verifier `CCSOVOL7NXVT7YLAXGDSRI2WSCQLVR56HLPQ57CNHLRGHLI3DAYGEXGI`.
+
+The whole confidential flow was chained live on testnet, in one run:
+1. **deposit** (proven amount↔commitment) → `Deposited`; the on-chain Merkle root **matched** the client's
+   computed root (trustless tree).
+2. **buy** submitted by a **relayer** (fee abstraction — no owner auth), nav inside the live basket NAV
+   band → `Bought`, share note appended.
+3. **sell** the share note → USDC note → `Sold`.
+4. **withdraw (partial)** → released 400000 to the recipient (bound on-chain), re-committed the 600000
+   remainder as a **change note** → vault USDC 1000000→600000, USDC tree next_index 1→3.
+5-7. **negatives** all correctly rejected: replay nullifier → `#3 NullifierUsed`; off-band nav →
+   `#5 OffNav`; mint-from-nothing (claim amount=1 for a 1000000 note) → `#4 BadProof`.
+
+Tests: `cargo test` = 10 contract tests (incl. staleness: buy reverts when `basket.nav()` rejects a stale
+price), `nargo test` = 7 circuit tests. All green. A third-party audit is still required before any
+real-asset use (see AUDIT.md) — this is testnet R&D.

@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "shieldedVault": "CCYK55I5XVDMN6636GH5JMBG7EAX72SAGHHFS6577TCIO4H43B4JBH24",
+  "shieldedVault": "CA5OW5YLYD6KU75MSC74XZT7CPNZMWUL32YFIKJZEMX6NMBUMRP6MONK",
   "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "oracle": "CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
   "note": "verify is REAL (vault calls the UltraHonk verifier on-chain); incremental Merkle is a root-ring (TODO: on-chain tree in the circuit's hash). fee_bps=0 on this instance to match the smoke proof.",
@@ -11,7 +11,7 @@
     "result": true,
     "oracle_hash": "keccak"
   },
-  "vaultVerifier": "CD6F4JJ3TBCU4Y5F37TC2DT3X2DWU3JIOSFD5SV3TELTUET5H33YNLSN",
+  "vaultVerifier": "CCSOVOL7NXVT7YLAXGDSRI2WSCQLVR56HLPQ57CNHLRGHLI3DAYGEXGI",
   "vks_registered": {
     "deposit": 0,
     "withdraw": 1,
@@ -46,5 +46,20 @@
     "range_checks": "all amounts bounded to 96 bits in-circuit; conservation uses the 14-dec NAV price scale (shares==amount at NAV $1)"
   },
   "relayer": "buy/sell/withdraw take no require_auth -> relayer submits+pays (see RELAYER.md)",
-  "changeNotes": "partial withdraw releases amount_out, re-commits remainder as a change note appended to the USDC tree (demo: 400000 out, 600000 change; next_index 1->2)"
+  "changeNotes": "partial withdraw releases amount_out, re-commits remainder as a change note appended to the USDC tree (demo: 400000 out, 600000 change; next_index 1->2)",
+  "endToEnd": {
+    "chain": "deposit(proven)->buy(relayer)->sell->withdraw(partial+change)",
+    "result": "all succeeded; root matched on-chain",
+    "negatives": {
+      "replay": "#3 NullifierUsed",
+      "offBandNav": "#5 OffNav",
+      "mintFromNothing": "#4 BadProof"
+    }
+  },
+  "tests": {
+    "contract": 10,
+    "circuit": 7,
+    "staleness": "buy reverts when basket.nav() rejects a stale price"
+  },
+  "audit": "AUDIT.md (readiness); third-party audit still required before real assets"
 }
