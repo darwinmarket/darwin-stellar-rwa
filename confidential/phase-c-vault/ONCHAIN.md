@@ -93,3 +93,16 @@ The whole confidential flow was chained live on testnet, in one run:
 Tests: `cargo test` = 10 contract tests (incl. staleness: buy reverts when `basket.nav()` rejects a stale
 price), `nargo test` = 7 circuit tests. All green. A third-party audit is still required before any
 real-asset use (see AUDIT.md) — this is testnet R&D.
+
+## Hardened build — full end-to-end (2026-10-26)
+After the independent review (INTERNAL-REVIEW.md), the hardened vault `CBGUTCQ6JTYJRIV3K36232AZE6UFKGTR7KRGHV5QLJSI6CKJUBNRXUEO` (verifier `CCORSDJ2A2BUKT2JKC6ROXDA2CTYSZ3Z445SLV54LI5SK2IG7AA4QH4N`, fixed-NAV
+test basket `CBISREHDKW6L6CQOUBRC7FQZFXGPHZNNDYIMAMABI4KMMIYGBZCIJILM`) was chained live on testnet with REAL hardened proofs (floor conservation +
+domain-tagged nullifiers):
+- deposit (proven) → `Deposited`, on-chain root **matched** the client root;
+- **buy submitted by a relayer with NAV PINNED on-chain** (no caller `nav`) → `Bought`;
+- sell → `Sold`; withdraw (partial) → `Withdrawn`, vault 1000000→600000, change note appended (idx 1→3).
+- negatives: replay → `#3`; **non-canonical nullifier → `#8 NonCanonical`** (the C1 fix, live);
+  mint-from-nothing → `#4`.
+
+This confirms the two audit-critical fixes (C1 canonicality, H2 pinned NAV) on-chain. A third-party audit
+is still required before real assets (AUDIT.md).
