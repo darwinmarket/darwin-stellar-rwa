@@ -56,6 +56,7 @@ fn main(
     let leaf = hash3(secret, amount, blinding);
     assert(compute_root(leaf, path, dirs) == root);
     assert(nullifier == hash2(secret, index_from_bits(dirs)));
+    amount.assert_max_bit_size::<96>();  // bound the released amount (no field wraparound)
     assert(amount_out == amount);     // full withdraw (prototype; partial => add a change note + commitment)
     assert(recipient != 0);           // recipient is a public input, bound into the proof so it can't be redirected
 }

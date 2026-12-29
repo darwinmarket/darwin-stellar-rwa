@@ -8,6 +8,8 @@
 use keccak256::keccak256;
 
 global TREE_DEPTH: u32 = 8;
+// NAV is a USD price at the oracle's 14-decimal scale; this converts it against 7-decimal token amounts.
+global PRICE_SCALE: Field = 100000000000000;
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).
@@ -78,10 +80,20 @@ fn main(
     // 2. the nullifier is derived from this note (double-spend protection, note stays hidden)
     assert(nullifier == hash2(secret, index_from_bits(dirs)));
 
-    // 3. value conservation at the public NAV: shares_out * nav * 10000 == amount_usdc * (10000 - fee_bps)
-    assert(shares_out * nav * 10000 == amount_usdc * (10000 - fee_bps));
+    // 3. range checks: bound every amount so the value identity below holds over the integers and cannot
+    //    be satisfied by field wraparound (mod p). 96 bits covers any realistic price/amount and keeps
+    //    the products well under the field modulus.
+    amount_usdc.assert_max_bit_size::<96>();
+    shares_out.assert_max_bit_size::<96>();
+    nav.assert_max_bit_size::<96>();
+    assert(nav != 0);
+    assert((fee_bps as u64) <= 10000);
 
-    // 4. the published share note commitment is well-formed
+    // 4. value conservation at the public NAV (14-dec USD price scale):
+    //    shares_out * nav * 10000 == amount_usdc * PRICE_SCALE * (10000 - fee_bps)
+    assert(shares_out * nav * 10000 == amount_usdc * PRICE_SCALE * (10000 - fee_bps));
+
+    // 5. the published share note commitment is well-formed
     assert(share_commitment == hash3(secret_out, shares_out, blinding_out));
 }
 

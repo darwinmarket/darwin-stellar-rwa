@@ -2,6 +2,8 @@
 use keccak256::keccak256;
 
 global TREE_DEPTH: u32 = 8;
+// NAV is a USD price at the oracle's 14-decimal scale; this converts it against 7-decimal token amounts.
+global PRICE_SCALE: Field = 100000000000000;
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).
@@ -57,7 +59,14 @@ fn main(
     let leaf = hash3(secret, shares, blinding_in);
     assert(compute_root(leaf, path, dirs) == root);
     assert(nullifier == hash2(secret, index_from_bits(dirs)));
-    // usdc_out == shares * nav * (1 - fee); rearranged (prototype scaling, NAV fixed-point elided):
-    assert(usdc_out * 10000 == shares * nav * (10000 - fee_bps));
+    // range checks so value conservation holds over the integers (no field wraparound)
+    shares.assert_max_bit_size::<96>();
+    usdc_out.assert_max_bit_size::<96>();
+    nav.assert_max_bit_size::<96>();
+    assert(nav != 0);
+    assert((fee_bps as u64) <= 10000);
+    // value conservation selling at the public NAV (14-dec USD price scale):
+    // usdc_out * PRICE_SCALE * 10000 == shares * nav * (10000 - fee_bps)
+    assert(usdc_out * PRICE_SCALE * 10000 == shares * nav * (10000 - fee_bps));
     assert(usdc_commitment == hash3(secret_out, usdc_out, blinding_out));
 }

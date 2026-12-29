@@ -4,8 +4,9 @@
 //! Confidential deposit -> NAV-priced private shares -> private redeem, via zero-knowledge proofs
 //! (UltraHonk) over note commitments. Observers see only commitments, nullifiers and roots.
 //!
-//! The ZK verification is REAL: `buy`/`sell`/`withdraw` encode the circuit's public inputs and call a
-//! deployed UltraHonk verifier (`config.verifier`); proofs are keccak-oracle (see ../ONCHAIN.md).
+//! The ZK verification is REAL for every state-changing call: `deposit` proves the note value == the
+//! PUBLIC amount locked (no mint-from-nothing), and `buy`/`sell`/`withdraw` prove membership + a
+//! range-checked value identity. All call a deployed UltraHonk verifier; proofs are keccak-oracle.
 //!
 //! The Merkle trees are maintained ON-CHAIN (no trusted root-ring): `deposit`/`buy`/`sell` append their
 //! output commitment to an incremental Merkle tree the contract owns, computing the new root with the
@@ -23,6 +24,7 @@ use soroban_sdk::{
 
 const DEPTH: u32 = 8; // Merkle depth (256 leaves per tree; prototype size)
 const ROOT_RING: u32 = 32; // recent roots kept acceptable per tree
+const CT_DEPOSIT: u32 = 0;
 const CT_WITHDRAW: u32 = 1;
 const CT_BUY: u32 = 2;
 const CT_SELL: u32 = 3;
@@ -110,14 +112,22 @@ impl ShieldedVault {
         Self::tree_init(&e, Tree::Share);
     }
 
-    /// Lock a PUBLIC usdc amount into a fresh USDC note `commitment`; the contract appends it to the
-    /// USDC tree and the new root becomes spendable.
-    pub fn deposit(e: Env, from: Address, amount: i128, commitment: BytesN<32>) -> Result<(), Error> {
+    /// Lock a PUBLIC usdc amount into a fresh USDC note `commitment`. A ZK proof binds the note's hidden
+    /// value to the PUBLIC `amount` (public inputs [amount, commitment]), so a depositor cannot commit to
+    /// a note worth more than they lock -- closing the mint-from-nothing hole. The contract then appends
+    /// the commitment to the USDC tree and the new root becomes spendable.
+    pub fn deposit(e: Env, from: Address, amount: i128, commitment: BytesN<32>, proof: Bytes) -> Result<(), Error> {
         from.require_auth();
         if amount <= 0 {
             return Err(Error::ZeroAmount);
         }
         let cfg = Self::cfg(&e);
+        let mut pi = Bytes::new(&e);
+        Self::put_u(&e, &mut pi, amount as u128);
+        Self::put_bn(&e, &mut pi, &commitment);
+        if !VerifierClient::new(&e, &cfg.verifier).verify_proof(&CT_DEPOSIT, &pi, &proof) {
+            return Err(Error::BadProof);
+        }
         TokenClient::new(&e, &cfg.usdc).transfer(&from, &e.current_contract_address(), &amount);
         Self::append(&e, Tree::Usdc, &commitment)?;
         Deposited { commitment, amount }.publish(&e);

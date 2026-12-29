@@ -14,5 +14,6 @@ fn hash3(a: Field, b: Field, c: Field) -> Field {
     trunc(keccak256(buf, 96))
 }
 fn main(secret: Field, blinding: Field, amount: pub Field, commitment: pub Field) {
+    amount.assert_max_bit_size::<96>(); // bound the deposited amount (no field wraparound downstream)
     assert(commitment == hash3(secret, amount, blinding));
 }
