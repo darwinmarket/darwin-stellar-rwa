@@ -1,0 +1,7 @@
+[package]
+name = "darwin_shielded_buy"
+type = "bin"
+authors = ["Darwin"]
+compiler_version = ">=1.0.0"
+
+[dependencies]
