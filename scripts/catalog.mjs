@@ -27,18 +27,18 @@ export const CONSTITUENTS = [
   { sym: "AQUA", name: "Aquarius", issuer: "Aquarius", kind: "Stellar DeFi", feed: { fixed: px(0.002) }, apyBps: 0 },
 
   // Private credit (securitized private debt / RWA) — invented tokenized bonds, fixed near par + yield
-  { sym: "HSME", name: "Helvetia SME Private Debt", issuer: "Helvetia Securitization", kind: "SME private debt", feed: { fixed: px(1.0) }, apyBps: 850 },
-  { sym: "LREN", name: "Lumiere Real Estate Notes", issuer: "Lumiere RE Partners", kind: "Real estate debt", feed: { fixed: px(0.99) }, apyBps: 650 },
-  { sym: "SOLB", name: "Solaris Renewable Energy Bond", issuer: "Solaris Renewables", kind: "Energy project debt", feed: { fixed: px(1.01) }, apyBps: 720 },
-  { sym: "MEMC", name: "Meridian Emerging-Market Credit", issuer: "Meridian Capital", kind: "Emerging-market credit", feed: { fixed: px(0.98) }, apyBps: 1150 },
-  { sym: "ATLI", name: "Atlas Infrastructure Debt", issuer: "Atlas Infra", kind: "Infrastructure debt", feed: { fixed: px(1.0) }, apyBps: 600 },
+  { sym: "HSME", name: "Helvetia SME Private Debt", issuer: "Helvetia Securitization", kind: "SME private debt", feed: { fixed: px(77.05) }, apyBps: 1200 },
+  { sym: "LREN", name: "Lumiere Real Estate Notes", issuer: "Lumiere RE Partners", kind: "Real estate debt", feed: { fixed: px(91.29) }, apyBps: 1000 },
+  { sym: "SOLB", name: "Solaris Renewable Energy Bond", issuer: "Solaris Renewables", kind: "Energy project debt", feed: { fixed: px(35.6) }, apyBps: 1150 },
+  { sym: "MEMC", name: "Meridian Emerging-Market Credit", issuer: "Meridian Capital", kind: "Emerging-market credit", feed: { fixed: px(91.65) }, apyBps: 1500 },
+  { sym: "ATLI", name: "Atlas Infrastructure Debt", issuer: "Atlas Infra", kind: "Infrastructure debt", feed: { fixed: px(27.55) }, apyBps: 1050 },
 
   // Corporate bonds — invented tokenized corporate bonds with on-chain coupons
-  { sym: "APXB", name: "Apex Industries 2029", issuer: "Apex Industries", kind: "Corporate bond", feed: { fixed: px(1.01) }, apyBps: 540 },
-  { sym: "NRDB", name: "Nordia Capital Note", issuer: "Nordia Capital", kind: "Corporate bond", feed: { fixed: px(1.0) }, apyBps: 500 },
-  { sym: "VRTB", name: "Vertex Telecom 2030", issuer: "Vertex Telecom", kind: "Corporate bond", feed: { fixed: px(0.99) }, apyBps: 610 },
-  { sym: "LUMB", name: "Lumen Freight Bond", issuer: "Lumen Freight", kind: "Corporate bond", feed: { fixed: px(1.0) }, apyBps: 470 },
-  { sym: "ORNB", name: "Orion Energy 2028", issuer: "Orion Energy", kind: "Corporate bond", feed: { fixed: px(0.98) }, apyBps: 690 },
+  { sym: "APXB", name: "Apex Industries 2029", issuer: "Apex Industries", kind: "Corporate bond", feed: { fixed: px(103.85) }, apyBps: 550 },
+  { sym: "NRDB", name: "Nordia Capital Note", issuer: "Nordia Capital", kind: "Corporate bond", feed: { fixed: px(79.25) }, apyBps: 500 },
+  { sym: "VRTB", name: "Vertex Telecom 2030", issuer: "Vertex Telecom", kind: "Corporate bond", feed: { fixed: px(49.35) }, apyBps: 650 },
+  { sym: "LUMB", name: "Lumen Freight Bond", issuer: "Lumen Freight", kind: "Corporate bond", feed: { fixed: px(77.63) }, apyBps: 470 },
+  { sym: "ORNB", name: "Orion Energy 2028", issuer: "Orion Energy", kind: "Corporate bond", feed: { fixed: px(51.47) }, apyBps: 700 },
 
   // Stocks — stand-in tokenized equities, fixed to a live-market snapshot (keeper-refreshable)
   { sym: "NVDA", name: "NVIDIA", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(210.96) }, apyBps: 0 },
@@ -65,13 +65,13 @@ export const BASKETS = [
     weights: { USDY: 3000, BENJI: 2500, EUTBL: 2500, GILTS: 2000 },
   },
   {
-    symbol: "DXPC", name: "Private Credit",
-    description: "Securitized private debt: SME loans, real estate, renewable energy and emerging-market credit.",
+    symbol: "DXPC", name: "Realize",
+    description: "Realize-style securitized private debt: SME loans, real estate, renewable energy and emerging-market credit, tracking real credit markets.",
     weights: { HSME: 2500, LREN: 2000, SOLB: 2000, MEMC: 2000, ATLI: 1500 },
   },
   {
-    symbol: "DXCB", name: "Corporate Bonds",
-    description: "Tokenized investment-grade corporate bonds with on-chain USDC coupons.",
+    symbol: "DXCB", name: "Talwex",
+    description: "Talwex-style tokenized investment-grade corporate bonds with on-chain USDC coupons.",
     weights: { APXB: 2200, NRDB: 2200, VRTB: 2000, LUMB: 1800, ORNB: 1800 },
   },
   {

@@ -3,7 +3,7 @@
 import { memo, useMemo } from "react";
 import { Change, Chart } from "./Chart";
 import { CompositionTreemap } from "./CompositionTreemap";
-import { LogoStack } from "./StockLogo";
+import { BasketIcon } from "./StockLogo";
 import { indexLevel, usd } from "@/lib/darwin/format";
 import { useNavHistory } from "@/lib/darwin/navHistory";
 import type { Basket } from "@/lib/darwin/types";
@@ -26,7 +26,7 @@ export const BasketTile = memo(function BasketTile({ b, onOpen }: { b: Basket; o
       ariaLabel={`Open ${b.name}, ${b.symbol}. Index ${indexLevel(b.navUsd)}.`}
     >
       <header className={styles.head}>
-        <LogoStack legs={byWeight} size={30} />
+        <BasketIcon symbol={b.symbol} legs={byWeight} size={30} />
         <span className={styles.name}>
           <strong>{b.name}</strong>
           <small>{b.symbol}</small>

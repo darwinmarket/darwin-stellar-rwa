@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { LogoStack } from "./StockLogo";
+import { BasketIcon } from "./StockLogo";
 import { indexLevel } from "@/lib/darwin/format";
 import { useNavHistory } from "@/lib/darwin/navHistory";
 import type { Basket } from "@/lib/darwin/types";
@@ -24,7 +24,7 @@ function BasketChip({ basket, onOpen }: { basket: Basket; onOpen?: (symbol: stri
       ariaLabel={`Open ${basket.name}, ${basket.symbol}. Index ${indexLevel(basket.navUsd)}.`}
     >
       <span className={styles.identity}>
-        <LogoStack legs={legs} size={26} />
+        <BasketIcon symbol={basket.symbol} legs={legs} size={26} />
         <span className={styles.name}>
           <strong>{basket.name}</strong>
           <small>{basket.symbol}</small>

@@ -14,7 +14,7 @@ import { useBaskets } from "@/lib/darwin/store";
 import type { Basket, Leg, Range } from "@/lib/darwin/types";
 import { Change, Chart } from "../darwin/Chart";
 import { CompositionTreemap } from "../darwin/CompositionTreemap";
-import { LogoStack, StockLogo } from "../darwin/StockLogo";
+import { BasketIcon, LogoStack, StockLogo, hasBasketLogo } from "../darwin/StockLogo";
 import { sinceLaunch } from "../darwin/sinceLaunch";
 import { instrumentSans } from "../darwin/shell";
 import "../darwin/darwin-ui.css";
@@ -36,12 +36,13 @@ const level = indexLevel;
 
 /** Logos + name + ticker. */
 function Identity({ basket, symbol, name }: { basket?: Basket; symbol: string; name: string }) {
+  const brand = !!basket && hasBasketLogo(basket.symbol);
   return (
     <span className={s.identity}>
-      {basket && <LogoStack legs={byWeight(basket)} size={42} />}
+      {basket && <BasketIcon symbol={basket.symbol} legs={byWeight(basket)} size={42} />}
       <span className={s.names}>
-        <strong>{basket?.name ?? name}</strong>
-        <small>{symbol}</small>
+        <strong>{brand ? `${basket!.name} Index` : basket?.name ?? name}</strong>
+        {brand && basket ? <LogoStack legs={byWeight(basket)} size={18} /> : <small>{symbol}</small>}
       </span>
     </span>
   );
@@ -159,7 +160,7 @@ function OtherBaskets({ baskets, symbol, onOpen }: { baskets?: Basket[]; symbol:
       <div className={s.railList}>
         {list.map((b) => (
           <button key={b.address} type="button" className={s.railRow} onClick={() => onOpen(b.symbol)}>
-            <LogoStack legs={byWeight(b)} size={24} />
+            <BasketIcon symbol={b.symbol} legs={byWeight(b)} size={24} />
             <span className={s.railName}>
               <strong>{b.name}</strong>
               <small>{b.symbol}</small>

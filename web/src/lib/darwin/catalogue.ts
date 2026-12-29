@@ -53,6 +53,18 @@ const SERIES: Record<string, { yahoo: string | null; inceptionRef: number; fixed
   MSFT: { yahoo: "MSFT", inceptionRef: 384.28 },
   GOOGL: { yahoo: "GOOGL", inceptionRef: 361.21 },
   AMZN: { yahoo: "AMZN", inceptionRef: 241.7 },
+  // Realize (private credit) — each bond tracks a real credit ETF (inception close 2026-07-01)
+  HSME: { yahoo: "HYG", inceptionRef: 79.59 },
+  LREN: { yahoo: "MBB", inceptionRef: 94.02 },
+  SOLB: { yahoo: "USHY", inceptionRef: 36.84 },
+  MEMC: { yahoo: "EMB", inceptionRef: 96.02 },
+  ATLI: { yahoo: "ANGL", inceptionRef: 29.11 },
+  // Talwex (corporate bonds) — each bond tracks a real IG-corporate ETF
+  APXB: { yahoo: "LQD", inceptionRef: 108.46 },
+  NRDB: { yahoo: "VCIT", inceptionRef: 82.19 },
+  VRTB: { yahoo: "USIG", inceptionRef: 51.01 },
+  LUMB: { yahoo: "VCSH", inceptionRef: 78.69 },
+  ORNB: { yahoo: "IGSB", inceptionRef: 52.17 },
 };
 
 export const COINS: Record<string, Coin> = Object.fromEntries(
