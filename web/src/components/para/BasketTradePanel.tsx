@@ -111,7 +111,7 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
       const got = BigInt(r.value);
       toast.update(id, {
         type: "success",
-        title: kind === "buy" ? `Bought ${balanceShort(toNum(got))} ${symbol} ✓` : `Sold for ${formatUnits(got, 7, 2)} USDC ✓`,
+        title: kind === "buy" ? `Bought ${balanceShort(toNum(got))} ${symbol} ✓` : `Sold for ${formatUnits(quote ?? got, 7, 2)} USDC ✓`,
         message: kind === "buy" ? `${basket.constituents.length} assets bought in one transaction.` : "USDC is back in your wallet.",
         action: { label: "View tx", onClick: () => window.open(`${EXPLORER}/tx/${r.hash}`, "_blank", "noopener") },
       });
