@@ -28,3 +28,15 @@ BB=~/.bb/bb scripts/prove-buy-smoke.sh                 # local prove+verify (kec
 OZ_VERIFIER_WASM=<oz>/target/wasm32v1-none/release/confidential_verifier_example.wasm \
   scripts/verify-onchain.sh                            # deploy verifier, register VK, verify on-chain
 ```
+
+## Full shielded-BUY flow, end to end on-chain (2026-10-26)
+The ShieldedVault now calls the verifier for real (no stub). Demonstrated live on testnet:
+- **vault** `CCVYEHTDZ724QWXEWSNU46WJZSQI7V2C5Q7ZYSUEOH5W5JO7HX7VBAYH` (fee_bps=0), **vault verifier** `CCH4EAOWQBLK45PHZL2LGUQ2ILEM4ECATY3SLI254UF7FN3QPWV2PODA` (VKs: deposit@0, withdraw@1, buy@2, sell@3).
+1. `deposit` locked 1 unit USDC (transfer admin->vault) and registered the proof's root -> **Deposited** event.
+2. `buy` spent the USDC note and minted a share note; the vault encoded the 5 public inputs and the
+   UltraHonk verifier **verified the ZK proof on-chain** (else it would return `BadProof`=#4) -> **Bought** event.
+3. replaying the same `buy` was rejected with `Error(Contract, #3)` = **NullifierUsed** -> double-spend protection works.
+
+`sell` and `withdraw` are wired the same way (their VKs are registered); a funded end-to-end smoke for
+them is pending consistent witnesses. Remaining TODO: on-chain incremental Merkle (replace the root-ring),
+an oracle NAV band, and the canonical Address<->Field binding for `withdraw`.
