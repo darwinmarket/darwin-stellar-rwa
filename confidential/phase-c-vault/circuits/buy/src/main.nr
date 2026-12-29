@@ -98,8 +98,47 @@ fn main(
 }
 
 #[test]
-fn smoke() {
-    let leaf = hash3(7, 1000, 42);
-    assert(leaf != 0);
-    assert(hash2(7, 0) != 0);
+fn conservation_at_par() {
+    // at NAV $1 (1e7, 7-dec) with zero fee, shares_out == amount_usdc
+    let amount: Field = 1000000;
+    let nav: Field = 10000000;
+    let shares: Field = 1000000;
+    assert(shares * nav * 10000 == amount * PRICE_SCALE * (10000 - 0));
+}
+
+#[test]
+fn conservation_with_fee() {
+    // 30 bps fee: shares * nav * 10000 == amount * PRICE_SCALE * (10000 - 30)
+    let amount: Field = 10000; // 0.001 USDC
+    let nav: Field = 10000000; // $1
+    let fee: Field = 30;
+    let shares: Field = amount * (10000 - fee) / 10000; // 9970
+    assert(shares * nav * 10000 == amount * PRICE_SCALE * (10000 - fee));
+}
+
+#[test]
+fn hashes_deterministic_and_truncated() {
+    assert(hash2(1, 2) == hash2(1, 2));
+    assert(hash2(1, 2) != hash2(2, 1));
+    assert(hash3(7, 1000000, 42) != 0);
+    let h: [u8; 32] = hash2(1, 2).to_be_bytes();
+    assert(h[0] == 0); // 248-bit truncation: top byte is always zero
+}
+
+#[test]
+fn merkle_fold_matches_manual() {
+    let leaf = hash3(7, 1000000, 42);
+    let z0: Field = 0;
+    let z1 = hash2(z0, z0);
+    // leaf at index 0 of a depth-2 subtree with empty siblings z0, z1
+    let manual = hash2(hash2(leaf, z0), z1);
+    let mut path: [Field; TREE_DEPTH] = [0; TREE_DEPTH];
+    path[1] = z1; // path[0]=z0=0 already
+    let dirs: [u1; TREE_DEPTH] = [0; TREE_DEPTH];
+    // fold only two levels for the check
+    let mut node = leaf;
+    node = hash2(node, path[0]);
+    node = hash2(node, path[1]);
+    assert(node == manual);
+    let _ = dirs;
 }

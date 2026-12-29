@@ -17,3 +17,10 @@ fn main(secret: Field, blinding: Field, amount: pub Field, commitment: pub Field
     amount.assert_max_bit_size::<96>(); // bound the deposited amount (no field wraparound downstream)
     assert(commitment == hash3(secret, amount, blinding));
 }
+
+#[test]
+fn commitment_binds_amount() {
+    let c = hash3(7, 1000000, 42);
+    assert(c == hash3(7, 1000000, 42));
+    assert(c != hash3(7, 999999, 42)); // different amount -> different commitment
+}

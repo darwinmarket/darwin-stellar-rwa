@@ -66,3 +66,13 @@ fn main(
     assert(change_commitment == hash3(secret_change, change, blinding_change));
     assert(recipient != 0); // recipient is a public input, bound into the proof so it can't be redirected
 }
+
+#[test]
+fn change_note_conserves_value() {
+    let amount: Field = 1000000;
+    let amount_out: Field = 400000;
+    let change = amount - amount_out;
+    assert(change == 600000);
+    let ccom = hash3(99, change, 88);
+    assert(ccom == hash3(99, 600000, 88));
+}

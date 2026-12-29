@@ -23,6 +23,9 @@ use soroban_sdk::{
     token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
 };
 
+#[cfg(test)]
+mod test;
+
 const DEPTH: u32 = 20; // Merkle depth (~1M leaves per tree)
 const ROOT_RING: u32 = 32; // recent roots kept acceptable per tree
 const CT_DEPOSIT: u32 = 0;

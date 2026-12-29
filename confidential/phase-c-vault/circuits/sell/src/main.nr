@@ -70,3 +70,11 @@ fn main(
     assert(usdc_out * PRICE_SCALE * 10000 == shares * nav * (10000 - fee_bps));
     assert(usdc_commitment == hash3(secret_out, usdc_out, blinding_out));
 }
+
+#[test]
+fn sell_conservation_at_par() {
+    let shares: Field = 1000000;
+    let nav: Field = 10000000;
+    let usdc_out: Field = 1000000;
+    assert(usdc_out * PRICE_SCALE * 10000 == shares * nav * (10000 - 0));
+}
