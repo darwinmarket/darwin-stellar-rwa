@@ -34,7 +34,12 @@ export function vaultFor(symbol: string): VaultEntry | null {
   return CONFIDENTIAL.vaults[symbol] ?? null;
 }
 
-/** Is confidential trading available for this basket? */
+// Confidential trading needs an always-on server-side prover (bb.js, ~35s first proof). That can't run on
+// Vercel's serverless functions (10s Hobby timeout, WASM limits), so it's gated off there via
+// NEXT_PUBLIC_CONFIDENTIAL=0 and the app falls back to the public basket flow. Enabled by default (local).
+const CONF_ENABLED = process.env.NEXT_PUBLIC_CONFIDENTIAL !== "0";
+
+/** Is confidential trading available for this basket (and enabled in this environment)? */
 export function isConfidential(symbol: string): boolean {
-  return !!CONFIDENTIAL.vaults[symbol];
+  return CONF_ENABLED && !!CONFIDENTIAL.vaults[symbol];
 }

@@ -65,7 +65,7 @@ export const BASKETS = [
     weights: { USDY: 3000, BENJI: 2500, EUTBL: 2500, GILTS: 2000 },
   },
   {
-    symbol: "DXPC", name: "Realize",
+    symbol: "DXPC", name: "Realiz",
     description: "Realize-style securitized private debt: SME loans, real estate, renewable energy and emerging-market credit, tracking real credit markets.",
     weights: { HSME: 2500, LREN: 2000, SOLB: 2000, MEMC: 2000, ATLI: 1500 },
   },

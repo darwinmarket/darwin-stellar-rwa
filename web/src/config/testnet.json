@@ -511,7 +511,7 @@
     },
     {
       "symbol": "DXPC",
-      "name": "Realize",
+      "name": "Realiz",
       "description": "Realize-style securitized private debt: SME loans, real estate, renewable energy and emerging-market credit, tracking real credit markets.",
       "weights": {
         "HSME": 2500,
