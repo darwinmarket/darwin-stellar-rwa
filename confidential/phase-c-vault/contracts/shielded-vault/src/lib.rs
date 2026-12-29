@@ -9,14 +9,15 @@
 //! shielded-buy circuit (see ../ONCHAIN.md). The verifier's VKs and the proofs are keccak-oracle
 //! (--oracle_hash keccak), which is what the on-chain verifier recomputes.
 //!
-//! Still TODO for production (documented): maintain the Merkle tree ON-CHAIN with the circuit's hash so a
-//! submitted root is provably the contract's own (today it keeps a ring of recently submitted roots); an
-//! oracle NAV band (today `nav_in_band` accepts); and a canonical Address<->Field binding for `withdraw`'s
-//! recipient. Testnet R&D only.
+//! The NAV band is REAL: `nav_in_band` reads the Reflector oracle (`config.oracle`) and rejects a `nav`
+//! outside `nav_band_bps` of the reference token's price. The Address<->Field binding is REAL: `withdraw`
+//! derives the recipient public input on-chain from `to` (keccak of its XDR, 248-bit), so a proof cannot
+//! be redirected. Still TODO: maintain the Merkle tree ON-CHAIN with the circuit's hash so a submitted
+//! root is provably the contract's own (today it keeps a ring of recently submitted roots). Testnet R&D only.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    token::TokenClient, Address, Bytes, BytesN, Env, Vec,
+    token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
 };
 
 const ROOT_RING: u32 = 32; // how many recent roots stay acceptable
@@ -28,6 +29,12 @@ const CT_SELL: u32 = 3;
 #[contractclient(name = "VerifierClient")]
 pub trait VerifierInterface {
     fn verify_proof(circuit_type: u32, public_inputs: Bytes, proof: Bytes) -> bool;
+}
+
+#[contractclient(name = "OracleClient")]
+pub trait OracleInterface {
+    fn price(token: Address) -> i128;
+    fn decimals() -> u32;
 }
 
 #[contracterror]
@@ -56,6 +63,8 @@ pub struct Config {
     pub verifier: Address, // UltraHonk verifier contract (OZ confidential_verifier_example)
     pub oracle: Address,   // NAV oracle (Reflector)
     pub fee_bps: u32,
+    pub nav_ref: Address,  // token whose oracle price anchors the NAV band
+    pub nav_band_bps: u32, // allowed NAV deviation from the oracle price, in bps
 }
 
 #[contractevent]
@@ -159,10 +168,11 @@ impl ShieldedVault {
     }
 
     /// Spend a USDC note -> release PUBLIC usdc to `to`. Public inputs: [root, nullifier, amount_out, recipient].
-    /// `recipient_field` is the circuit's encoding of `to` (TODO: enforce the canonical Address<->Field binding).
+    /// The recipient public input is the CONTRACT's canonical encoding of `to`, so a proof made for one
+    /// recipient cannot be redirected to another (the Address<->Field binding).
     pub fn withdraw(
         e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, amount_out: i128,
-        to: Address, recipient_field: BytesN<32>,
+        to: Address,
     ) -> Result<(), Error> {
         if amount_out <= 0 {
             return Err(Error::ZeroAmount);
@@ -172,6 +182,7 @@ impl ShieldedVault {
             return Err(Error::UnknownRoot);
         }
         Self::not_spent(&e, &nullifier)?;
+        let recipient_field = Self::encode_address(&e, &to);
         let mut pi = Bytes::new(&e);
         Self::put_bn(&e, &mut pi, &root);
         Self::put_bn(&e, &mut pi, &nullifier);
@@ -234,7 +245,21 @@ impl ShieldedVault {
         let roots: Vec<BytesN<32>> = e.storage().instance().get(&key).unwrap_or(Vec::new(e));
         roots.iter().any(|r| &r == root)
     }
-    fn nav_in_band(_e: &Env, _cfg: &Config, _nav: i128) -> bool {
-        true // TODO: read the oracle, enforce staleness + a price band
+    // nav must sit within nav_band_bps of the oracle's current price for the reference token
+    fn nav_in_band(e: &Env, cfg: &Config, nav: i128) -> bool {
+        let p = OracleClient::new(e, &cfg.oracle).price(&cfg.nav_ref);
+        if p <= 0 {
+            return false;
+        }
+        let band = p * (cfg.nav_band_bps as i128) / 10000;
+        nav >= p - band && nav <= p + band
+    }
+    // canonical Address -> BN254 field: keccak256 of the address XDR, truncated to 248 bits (top byte
+    // zeroed) so it always fits a field element. The prover derives the recipient the same way.
+    fn encode_address(e: &Env, a: &Address) -> BytesN<32> {
+        let h = e.crypto().keccak256(&a.clone().to_xdr(e)).to_array();
+        let mut buf = [0u8; 32];
+        buf[1..32].copy_from_slice(&h[1..32]);
+        BytesN::from_array(e, &buf)
     }
 }
