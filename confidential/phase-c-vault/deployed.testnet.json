@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "shieldedVault": "CBL5DEOBY3WNSKMSPPFNKEFKOGCHZDLTUZVCO3IMXNI4ZJZR6KWWTYZD",
+  "shieldedVault": "CCYK55I5XVDMN6636GH5JMBG7EAX72SAGHHFS6577TCIO4H43B4JBH24",
   "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "oracle": "CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
   "note": "verify is REAL (vault calls the UltraHonk verifier on-chain); incremental Merkle is a root-ring (TODO: on-chain tree in the circuit's hash). fee_bps=0 on this instance to match the smoke proof.",
@@ -11,7 +11,7 @@
     "result": true,
     "oracle_hash": "keccak"
   },
-  "vaultVerifier": "CBGSEHJF4R6FJ2ZKZQQU257TSOHXEWK47VUY6TXPGXF542ZWGXSVLBW2",
+  "vaultVerifier": "CD6F4JJ3TBCU4Y5F37TC2DT3X2DWU3JIOSFD5SV3TELTUET5H33YNLSN",
   "vks_registered": {
     "deposit": 0,
     "withdraw": 1,
@@ -27,12 +27,11 @@
   "merkle": {
     "onchain": true,
     "hash": "keccak256-truncated-248bit",
-    "depth": 8,
+    "depth": 20,
     "trees": [
       "Usdc",
       "Share"
-    ],
-    "note": "contract owns two incremental Merkle trees; roots are computed on-chain and provably its own (root-ring removed)"
+    ]
   },
   "navBand": {
     "source": "basket.nav().nav_per_share (real on-chain NAV)",
@@ -46,5 +45,6 @@
     "deposit_bound": "deposit verifies [amount, commitment] ZK proof \u2014 note value == locked USDC (mint-from-nothing closed; claiming amount=1 for a 1000000 note -> #4 BadProof)",
     "range_checks": "all amounts bounded to 96 bits in-circuit; conservation uses the 14-dec NAV price scale (shares==amount at NAV $1)"
   },
-  "relayer": "buy/sell/withdraw take no require_auth -> relayer submits+pays (see RELAYER.md)"
+  "relayer": "buy/sell/withdraw take no require_auth -> relayer submits+pays (see RELAYER.md)",
+  "changeNotes": "partial withdraw releases amount_out, re-commits remainder as a change note appended to the USDC tree (demo: 400000 out, 600000 change; next_index 1->2)"
 }
