@@ -13,6 +13,7 @@ import {
   Contract,
   Horizon,
   Operation,
+  Transaction,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -20,7 +21,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
-import { DEPLOYMENT, FRIENDBOT, HORIZON_URL, PASSPHRASE, RPC_URL, USDC_ISSUER } from "./config";
+import { DEPLOYMENT, FRIENDBOT, HORIZON_URL, PASSPHRASE, RPC_URL, USDC, USDC_ISSUER } from "./config";
 
 export const server = new rpc.Server(RPC_URL);
 
@@ -44,7 +45,10 @@ export type Signer = (txXdr: string) => Promise<string>;
 
 /** Dry-run a write as `user` — the exact return value the real call would produce right now. */
 export async function simulateAs<T = unknown>(user: string, contractId: string, method: string, args: xdr.ScVal[]): Promise<T> {
-  const tx = new TransactionBuilder(new Account(user, "0"), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+  // A smart account (C-address) can't be a tx source; use a valid G source for the sim. The buyer is
+  // the `user` carried in the call args, so the quoted result is identical either way.
+  const simSource = isContract(user) ? READ_SOURCE : user;
+  const tx = new TransactionBuilder(new Account(simSource, "0"), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(30)
     .build();
@@ -65,6 +69,10 @@ export async function write<T = unknown>(
   method: string,
   args: xdr.ScVal[],
 ): Promise<WriteResult<T>> {
+  // A Nido smart account (C-address) can't be a tx source and authorizes by signing the call's auth
+  // entry, not the envelope — route it through the gasless relayer path.
+  if (isContract(user)) return writeViaRelayer<T>(sign, contractId, method, args);
+
   const source = await server.getAccount(user);
   const raw = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
     .addOperation(new Contract(contractId).call(method, ...args))
@@ -90,6 +98,108 @@ export async function write<T = unknown>(
   return { hash: sent.hash, value: (ok.returnValue ? scValToNative(ok.returnValue) : undefined) as T };
 }
 
+// ── Nido smart-account (C-address) trades: gasless via the Nido relayer ──────────────────────────
+// A Nido account is a Soroban contract: it can't be a transaction source, and it authorizes a call by
+// signing the call's *auth entry* (passkey), not the tx envelope. So we build the invoke, let Nido
+// sign the auth entry, then ship {func, auth} to Nido's relayer — its channel accounts become the real
+// source + fee-bump and submit it, gasless, with no funded G-address anywhere. The relayer client is
+// ported from @nidohq/passkey-sdk and inlined so we stay on the app's stellar-sdk v17 (the published
+// sdk peers on v15, an incompatible Transaction class).
+
+const NIDO_RELAYER_URL = "https://nido.fly.dev";
+// A public, always-funded testnet account, used only so prepare/simulate is well-formed. It never
+// signs or pays: the relayer swaps in its own channel account as the real source.
+const RELAYER_SIM_SOURCE = "GCYVFKNTVZA5AY3KJWPW4NU4247UDDFFOCT4C3WCOKUDQQABIZRZ46I3";
+
+type RelayerStatus = "pending" | "sent" | "submitted" | "confirmed" | "failed" | "expired";
+interface RelayerTx {
+  transactionId: string | null;
+  hash: string | null;
+  status: RelayerStatus | null;
+}
+
+/** POST {params} to the relayer's /relay route; unwraps {success, data{, result}}. */
+async function relayerCall(params: Record<string, unknown>): Promise<RelayerTx> {
+  const resp = await fetch(`${NIDO_RELAYER_URL}/relay`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ params }),
+  });
+  let body: { success?: boolean; error?: string; data?: ({ result?: unknown } & Record<string, unknown>) | null };
+  try {
+    body = (await resp.json()) ?? {};
+  } catch {
+    throw new Error(`Relayer returned non-JSON (HTTP ${resp.status})`);
+  }
+  if (body.success === false || (!resp.ok && body.error)) throw new Error(body.error ?? `Relayer HTTP ${resp.status}`);
+  if (!resp.ok) throw new Error(`Relayer HTTP ${resp.status}`);
+  const data = body.data;
+  const payload = (data && "result" in data ? data.result : data) as RelayerTx | undefined | null;
+  if (!payload || typeof payload !== "object") throw new Error("Relayer returned an empty payload");
+  return payload;
+}
+
+/** Pull {func, auth} (base64 XDR) off a built single-op Soroban invoke tx. */
+function extractFuncAndAuth(tx: Transaction): { func: string; auth: string[] } {
+  const op = tx.operations[0] as Operation.InvokeHostFunction;
+  return {
+    func: op.func.toXDR("base64"),
+    auth: (op.auth ?? []).map((a) => a.toXDR("base64")),
+  };
+}
+
+function relayerSubmit(func: string, auth: string[]): Promise<RelayerTx> {
+  return relayerCall({ func, auth, skipWait: true });
+}
+
+/** Poll the relayer until the tx is confirmed (returns), failed/expired/timeout (throws). */
+async function relayerWait(transactionId: string): Promise<RelayerTx> {
+  const interval = 1500;
+  const maxAttempts = 55;
+  let last: RelayerTx | undefined;
+  let fails = 0;
+  for (let i = 0; i < maxAttempts; i++) {
+    try {
+      const res = await relayerCall({ getTransaction: { transactionId } });
+      last = res;
+      fails = 0;
+      if (res.status === "confirmed") return res;
+      if (res.status === "failed" || res.status === "expired") throw new Error(`Relayer transaction ${res.status}`);
+    } catch (e) {
+      if (e instanceof Error && /^Relayer transaction (failed|expired)$/.test(e.message)) throw e;
+      if (++fails >= 5) throw new Error("Lost contact with the relayer while waiting");
+    }
+    if (i < maxAttempts - 1) await new Promise((r) => setTimeout(r, interval));
+  }
+  throw new Error(`Timed out waiting for the relayer${last?.hash ? ` (${last.hash})` : ""}`);
+}
+
+/** A write from a Nido smart account: prepare -> Nido signs the auth entry -> relayer sources+submits. */
+async function writeViaRelayer<T = unknown>(
+  sign: Signer,
+  contractId: string,
+  method: string,
+  args: xdr.ScVal[],
+): Promise<WriteResult<T>> {
+  const raw = new TransactionBuilder(new Account(RELAYER_SIM_SOURCE, "0"), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(new Contract(contractId).call(method, ...args))
+    .setTimeout(120)
+    .build();
+  const sim = await server.simulateTransaction(raw);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(simError(sim, method));
+  const prepared = rpc.assembleTransaction(raw, sim).build();
+  // The simulated return value is what the trade yields (within the min slippage we pass in args).
+  const expected = (sim.result ? scValToNative(sim.result.retval) : undefined) as T;
+  // Nido runs the passkey ceremony and injects the smart account's auth-entry signature.
+  const signedXdr = await sign(prepared.toXDR());
+  const signed = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE) as Transaction;
+  const { func, auth } = extractFuncAndAuth(signed);
+  const submitted = await relayerSubmit(func, auth);
+  if (!submitted.transactionId) throw new Error(`Relayer rejected the transaction (${submitted.status ?? "no id"})`);
+  const final = await relayerWait(submitted.transactionId);
+  return { hash: final.hash ?? submitted.transactionId, value: expected };
+}
+
 /** Testnet XLM for fees. Idempotent: an already-funded account is left alone. */
 export async function ensureFunded(user: string): Promise<boolean> {
   try {
@@ -113,7 +223,32 @@ export interface AccountState {
   usdc: bigint | null;
 }
 
+/** A Soroban smart account / contract (Nido, C-address) vs a classic G-address keypair. */
+export function isContract(id: string): boolean {
+  return id.startsWith("C");
+}
+
+/** Native (XLM) Stellar Asset Contract id for this network — a contract holder's XLM lives here. */
+const NATIVE_SAC = Asset.native().contractId(PASSPHRASE);
+
+/**
+ * Balances for a smart account (C-address). Horizon has no classic account for a contract (it 400s),
+ * and its USDC/XLM are Stellar Asset Contract balances, read as `balance(addr) -> i128` over RPC —
+ * the same way basket shares are already read. A contract holder has (and needs) no classic USDC
+ * trustline, so `usdc` is always a concrete amount, never null.
+ */
+async function contractAccountState(user: string): Promise<AccountState> {
+  const a = addr(user);
+  const [xlm, usdc] = await Promise.all([
+    read<bigint>(NATIVE_SAC, "balance", [a]),
+    read<bigint>(USDC, "balance", [a]),
+  ]);
+  return { exists: true, xlm: Number(xlm) / 1e7, usdc };
+}
+
 export async function accountState(user: string): Promise<AccountState> {
+  if (isContract(user)) return contractAccountState(user);
+
   const r = await fetch(`${HORIZON_URL}/accounts/${user}`);
   if (r.status === 404) return { exists: false, xlm: 0, usdc: null };
   if (!r.ok) throw new Error(`Horizon ${r.status}`);
