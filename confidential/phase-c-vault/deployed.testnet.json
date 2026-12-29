@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "shieldedVault": "CBGUTCQ6JTYJRIV3K36232AZE6UFKGTR7KRGHV5QLJSI6CKJUBNRXUEO",
+  "shieldedVault": "CBHIYLMLK5EFXZ4HPGAPWQZLY6DXACIIG4ERLLIUA554KWWVZXB4JUCR",
   "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "oracle": "CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
   "note": "verify is REAL (vault calls the UltraHonk verifier on-chain); incremental Merkle is a root-ring (TODO: on-chain tree in the circuit's hash). fee_bps=0 on this instance to match the smoke proof.",
@@ -11,7 +11,7 @@
     "result": true,
     "oracle_hash": "keccak"
   },
-  "vaultVerifier": "CCORSDJ2A2BUKT2JKC6ROXDA2CTYSZ3Z445SLV54LI5SK2IG7AA4QH4N",
+  "vaultVerifier": "CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD",
   "vks_registered": {
     "deposit": 0,
     "withdraw": 1,
@@ -62,7 +62,7 @@
     "staleness": "buy reverts when basket.nav() rejects a stale price"
   },
   "audit": "AUDIT.md (readiness); third-party audit still required before real assets",
-  "fixedBasketFixture": "CBISREHDKW6L6CQOUBRC7FQZFXGPHZNNDYIMAMABI4KMMIYGBZCIJILM",
+  "fixedBasketFixture": "CDNSB7XYFABJEGV5GEHNYTBLQML3KFY2CIS6FW6UVNCPFA7X6I2TCLV4",
   "hardened": {
     "C1_canonicality": "field inputs must be 248-bit canonical (top byte 0); non-canonical nullifier -> #8 NonCanonical (closes proof-replay multi-spend)",
     "H2_pinned_nav": "buy/sell read nav from basket.nav() on-chain (not caller-supplied) + floor conservation (closes band-gaming drain)",
@@ -70,5 +70,6 @@
     "L4_domain_nullifiers": "nullifier = hash3(secret, index, tree_tag)",
     "tests": "10 contract + 7 circuit, green"
   },
-  "hardenedEndToEnd": "deposit(proven,rootMATCH)->buy(relayer,nav pinned)->sell->withdraw(partial+change; 1000000->600000) all pass; negatives replay #3, non-canonical #8, mint-from-nothing #4"
+  "hardenedEndToEnd": "deposit(proven,rootMATCH)->buy(relayer,nav pinned)->sell->withdraw(partial+change; 1000000->600000) all pass; negatives replay #3, non-canonical #8, mint-from-nothing #4",
+  "finalHardenedEndToEnd": "build with L-a (in-circuit fee bound) + L-b (constructor fee check), VKs regenerated: deposit(proven,root MATCH)->buy(relayer,NAV pinned)->sell->withdraw(partial+change,1000000->600000,idx3) all pass; negatives replay #3, non-canonical #8, mint-from-nothing #4"
 }

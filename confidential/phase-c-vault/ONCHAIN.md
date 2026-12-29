@@ -106,3 +106,11 @@ domain-tagged nullifiers):
 
 This confirms the two audit-critical fixes (C1 canonicality, H2 pinned NAV) on-chain. A third-party audit
 is still required before real assets (AUDIT.md).
+
+## Final hardened build (post 2nd review: L-a/L-b) — e2e on-chain (2026-10-26)
+After the second review's defense-in-depth fixes (L-a in-circuit fee bound, L-b constructor fee check) and
+regenerating the VKs, the full chain was re-validated live on `CBHIYLMLK5EFXZ4HPGAPWQZLY6DXACIIG4ERLLIUA554KWWVZXB4JUCR` (verifier `CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD`, fixed-NAV
+fixture `CDNSB7XYFABJEGV5GEHNYTBLQML3KFY2CIS6FW6UVNCPFA7X6I2TCLV4`): deposit(proven, root MATCH) -> buy(relayer, NAV pinned) -> sell -> withdraw(partial +
+change, 1000000->600000, idx 3); negatives replay -> `#3`, non-canonical nullifier -> `#8`,
+mint-from-nothing -> `#4`. All as expected. (A transient testnet-RPC hiccup had left some VKs
+unregistered on the first attempt; re-registering fixed it — not a code issue.)
