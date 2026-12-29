@@ -71,3 +71,9 @@ storage, verifier call, oracle band), and the in-browser client. Mainnet waits o
 ("Proof verified successfully"). So Darwin's confidential buy -- Merkle membership of the USDC note +
 nullifier + NAV value-conservation + share commitment -- is a working zero-knowledge statement today,
 on the exact toolchain the on-chain UltraHonk verifier accepts.
+
+## ShieldedVault deployed (shell) on testnet (2026-10-26)
+Compiles (4 exported fns) and deployed: `CD2XLUEUSJ4565XJUPX3AZ7VAI7L5XRQ5KKFDAN43OHH62K5GAJUXJ7Z` (see `deployed.testnet.json`). `deposit`/`buy`
+storage + nullifier set + USDC transfer are live; the ZK verify and on-chain incremental Merkle are
+stubbed (documented TODO) and the `verifier` is a placeholder until a Darwin-circuit UltraHonk verifier
+(registering `../vks/*.vk`) is deployed.
