@@ -67,7 +67,13 @@ export function App() {
   // On return from Nido's grant pages, record the approval (it chains to the next grant on its own).
   useEffect(() => {
     void resumeAppSession().then(async (r) => {
-      // Option B: a passkey grant we just approved was armed to run one trade — run it now.
+      if (!r) return;
+      if (r.outcome === "refused") {
+        toast.push({ type: "error", title: "Approval failed", message: r.message ?? "Nido refused the approval." });
+        return;
+      }
+      if (r.outcome !== "approved") return; // next-grant: resumeSession already redirected onward
+      // All grants are in — run the armed per-trade order if there is one, else it was a plain enable.
       const pending = takePendingTrade();
       if (pending) {
         const basket = BASKETS.find((b) => b.symbol === pending.symbol);
@@ -100,13 +106,8 @@ export function App() {
         }
         return;
       }
-      if (!r) return;
-      if (r.outcome === "approved") {
-        toast.push({ type: "success", title: "Trading enabled ✓", message: "Your Nido session is active for 24h. You can trade now." });
-        refresh();
-      } else if (r.outcome === "refused") {
-        toast.push({ type: "error", title: "Approval failed", message: r.message ?? "Nido refused the approval." });
-      }
+      toast.push({ type: "success", title: "Trading enabled ✓", message: "Your Nido session is active for 24h." });
+      refresh();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

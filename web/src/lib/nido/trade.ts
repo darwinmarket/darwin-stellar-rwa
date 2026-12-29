@@ -135,17 +135,9 @@ async function requestResume() {
 // (redirect → passkey → return) for each trade, then run the armed order on return. A toggle; the
 // session-key flow above stays the default.
 
-const PER_TRADE_KEY = "darwin-stellar.per-trade-passkey";
 const PENDING_KEY = "darwin-stellar.pending-trade";
 
 export type PendingTrade = { account: string; symbol: string; side: "buy" | "sell"; amount: string; min: string };
-
-export function perTradePasskey(): boolean {
-  try { return localStorage.getItem(PER_TRADE_KEY) === "1"; } catch { return false; }
-}
-export function setPerTradePasskey(on: boolean): void {
-  try { localStorage.setItem(PER_TRADE_KEY, on ? "1" : "0"); } catch { /* ignore */ }
-}
 
 /** Remember the order to run when we get back from the grant ceremony. */
 export function armPendingTrade(t: PendingTrade): void {
