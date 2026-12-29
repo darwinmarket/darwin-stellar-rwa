@@ -38,6 +38,9 @@ interface WalletState {
 const Ctx = createContext<WalletState | null>(null);
 const DEMO_KEY = "darwin-stellar.demo-secret";
 const LAST_KEY = "darwin-stellar.last";
+// Nido deployment base. Nido's hosted wallet is testnet-only (test.nido.fyi) and our app runs on
+// Stellar testnet, so this is the testnet apex; the kit module builds every ceremony URL from it.
+const NIDO_BASE = "test.nido.fyi";
 
 type Kit = typeof import("@creit.tech/stellar-wallets-kit").StellarWalletsKit;
 let kitPromise: Promise<Kit> | null = null;
@@ -45,11 +48,18 @@ let kitPromise: Promise<Kit> | null = null;
 /** Lazy: the kit touches `window`, so it's only loaded in the browser, on first use. */
 function loadKit(): Promise<Kit> {
   kitPromise ??= (async () => {
-    const [{ StellarWalletsKit, Networks }, { defaultModules }] = await Promise.all([
+    const [{ StellarWalletsKit, Networks }, { defaultModules }, { NidoModule }] = await Promise.all([
       import("@creit.tech/stellar-wallets-kit"),
       import("@creit.tech/stellar-wallets-kit/modules/utils"),
+      import("@nidohq/stellar-wallets-kit-module"),
     ]);
-    StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET });
+    // Nido is a hosted passkey smart-account wallet. Its kit module surfaces it in the picker next to
+    // Freighter/xBull/etc with no Nido-specific code — it is always isAvailable (nothing to install),
+    // so it shows up for everyone. Signing is a redirect+return ceremony to <c-address>.test.nido.fyi.
+    StellarWalletsKit.init({
+      modules: [...defaultModules(), new NidoModule({ base: NIDO_BASE, networkPassphrase: PASSPHRASE })],
+      network: Networks.TESTNET,
+    });
     return StellarWalletsKit;
   })();
   return kitPromise;
