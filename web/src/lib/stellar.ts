@@ -110,6 +110,11 @@ const NIDO_RELAYER_URL = "https://nido.fly.dev";
 // A public, always-funded testnet account, used only so prepare/simulate is well-formed. It never
 // signs or pays: the relayer swaps in its own channel account as the real source.
 const RELAYER_SIM_SOURCE = "GCYVFKNTVZA5AY3KJWPW4NU4247UDDFFOCT4C3WCOKUDQQABIZRZ46I3";
+// Placeholder resource-fee cap for the tx we hand Nido to sign. A smart-account (custom-account) auth
+// simulated in RECORDING mode reports an absurd resource fee (it can't price the passkey __check_auth
+// without the real signature), which overflows the uint32 tx fee. The relayer re-simulates with the
+// real signature and sets the true fee, so this value is throwaway — it only needs to be valid.
+const RELAYER_FEE_CAP = 20_000_000n; // 2 XLM, well under the uint32 tx-fee ceiling
 
 type RelayerStatus = "pending" | "sent" | "submitted" | "confirmed" | "failed" | "expired";
 interface RelayerTx {
@@ -187,6 +192,13 @@ async function writeViaRelayer<T = unknown>(
     .build();
   const sim = await server.simulateTransaction(raw);
   if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(simError(sim, method));
+  // Cap the (inflated) recording-mode resource fee so the placeholder tx is valid; see RELAYER_FEE_CAP.
+  try {
+    sim.transactionData.setResourceFee(RELAYER_FEE_CAP);
+  } catch {
+    /* tolerate older sdk data shapes */
+  }
+  (sim as unknown as { minResourceFee: string }).minResourceFee = RELAYER_FEE_CAP.toString();
   const prepared = rpc.assembleTransaction(raw, sim).build();
   // The simulated return value is what the trade yields (within the min slippage we pass in args).
   const expected = (sim.result ? scValToNative(sim.result.retval) : undefined) as T;
