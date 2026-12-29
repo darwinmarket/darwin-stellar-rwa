@@ -1,3 +1,15 @@
-{ "network":"testnet", "shieldedVault":"CD2XLUEUSJ4565XJUPX3AZ7VAI7L5XRQ5KKFDAN43OHH62K5GAJUXJ7Z", "usdc":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", "oracle":"CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
-  "verifier_placeholder":"CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5",
-  "note":"verify+incremental-Merkle are stubbed; verifier points to the OZ confidential verifier as a placeholder until the Darwin-circuit verifier (with vks/*.vk) is deployed" }
+{
+  "network": "testnet",
+  "shieldedVault": "CD2XLUEUSJ4565XJUPX3AZ7VAI7L5XRQ5KKFDAN43OHH62K5GAJUXJ7Z",
+  "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "oracle": "CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
+  "verifier_placeholder": "CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5",
+  "note": "verify+incremental-Merkle are stubbed; verifier points to the OZ confidential verifier as a placeholder until the Darwin-circuit verifier (with vks/*.vk) is deployed",
+  "ultrahonkVerifier": "CB3VDOAPORTOWFPSKKIM7VB36HYSKQGXK6BCXXQM7KX4PFEICYOK7XBW",
+  "onchainProofVerified": {
+    "circuit": "shielded-buy",
+    "circuit_type": 0,
+    "result": true,
+    "oracle_hash": "keccak"
+  }
+}
