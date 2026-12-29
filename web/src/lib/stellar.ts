@@ -107,9 +107,11 @@ export async function write<T = unknown>(
 // sdk peers on v15, an incompatible Transaction class).
 
 const NIDO_RELAYER_URL = "https://nido.fly.dev";
-// A public, always-funded testnet account, used only so prepare/simulate is well-formed. It never
-// signs or pays: the relayer swaps in its own channel account as the real source.
-const RELAYER_SIM_SOURCE = "GCYVFKNTVZA5AY3KJWPW4NU4247UDDFFOCT4C3WCOKUDQQABIZRZ46I3";
+// All-zero dummy source for the smart-account invoke: a C-address can't source a tx, and the wallet /
+// relayer swaps in its own channel account anyway. Matches Nido's scaffold (transactionSource=undefined
+// -> the generated client's simulation-only source); a real funded account here made the wallet
+// mishandle the auth, so keep the canonical dummy.
+const SIM_SOURCE = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 type RelayerStatus = "pending" | "sent" | "submitted" | "confirmed" | "failed" | "expired";
 interface RelayerTx {
@@ -181,7 +183,7 @@ async function writeViaRelayer<T = unknown>(
   method: string,
   args: xdr.ScVal[],
 ): Promise<WriteResult<T>> {
-  const raw = new TransactionBuilder(new Account(RELAYER_SIM_SOURCE, "0"), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+  const raw = new TransactionBuilder(new Account(SIM_SOURCE, "0"), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(120)
     .build();
@@ -196,9 +198,20 @@ async function writeViaRelayer<T = unknown>(
   // it (Error(Contract,#3014) / Error(Auth,InvalidAction)). The relayer re-simulates for the footprint
   // and fee, so the raw tx needs no resource data from us. (This is also the module's intended usage:
   // "signTransaction simulates to find the smart account's auth entry".)
-  const signedXdr = await sign(raw.toXDR());
-  const signed = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE) as Transaction;
-  const { func, auth } = extractFuncAndAuth(signed);
+  const signed = (await sign(raw.toXDR())).trim();
+  if (/^[a-f0-9]{64}$/i.test(signed)) {
+    // Hosted Nido already simulated, signed, and SUBMITTED via its own relayer, returning the tx HASH
+    // (not XDR) — see Nido's app-lib/nido.ts submitSmartAccount. Poll the chain for the result.
+    const final = await server.pollTransaction(signed, { attempts: 30, sleepStrategy: () => 1000 });
+    if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      throw new Error(`Transaction failed on-chain (${final.status})`);
+    }
+    const ok = final as rpc.Api.GetSuccessfulTransactionResponse;
+    return { hash: signed, value: (ok.returnValue ? scValToNative(ok.returnValue) : expected) as T };
+  }
+  // Fallback: a Nido deployment that returns signed XDR without submitting — push it through the relayer.
+  const signedTx = TransactionBuilder.fromXDR(signed, PASSPHRASE) as Transaction;
+  const { func, auth } = extractFuncAndAuth(signedTx);
   const submitted = await relayerSubmit(func, auth);
   if (!submitted.transactionId) throw new Error(`Relayer rejected the transaction (${submitted.status ?? "no id"})`);
   const final = await relayerWait(submitted.transactionId);
