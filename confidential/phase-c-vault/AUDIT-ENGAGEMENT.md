@@ -40,3 +40,21 @@ Soroban contract (some firms sub-specialise). Expect a trusted-setup / SRS revie
 
 ## Deliverable expected
 A written report with severity-ranked findings, a fix-verification pass, and a sign-off gating mainnet.
+
+## Ready-to-send outreach (copy-paste to the firms above)
+> Subject: Audit request — ZK shielded vault (Noir circuits + Soroban contract), ~1.2k LoC
+>
+> Hi [firm],
+> We'd like a security audit of a zero-knowledge confidential vault on Stellar/Soroban before mainnet.
+> Scope: 4 Noir circuits (deposit/buy/sell/withdraw, UltraHonk) + one Soroban contract (two on-chain
+> incremental Merkle trees, nullifier set, pinned-NAV pricing, keccak-truncated commitments). ~1.2k LoC
+> total. Repo access on request; branch `feat/confidential`, commit `24fb1c8`.
+> We've done two internal review rounds (findings + fixes documented) and want independent verification +
+> a sign-off gating mainnet, covering BOTH the circuits and the contract, plus the UltraHonk/KZG
+> trusted-setup assumptions. Build + tests run in minutes (cargo test / nargo test). Testnet deployment
+> with every tx logged is available as a reference.
+> Could you share availability, scope/fee estimate, and turnaround? Happy to send the engagement packet
+> (scope, prior findings, specific questions). Thanks.
+
+Fill [firm], attach AUDIT-ENGAGEMENT.md + INTERNAL-REVIEW.md, send. That is the single remaining action,
+and it is a human one.
