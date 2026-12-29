@@ -15,6 +15,7 @@ import { EXPLORER } from "../../lib/config";
 import { formatUnits, parseUnits, toNum, useData } from "../../lib/data";
 import { balanceShort } from "../../lib/darwin/format";
 import { addr, i128, simulateAs, write } from "../../lib/stellar";
+import { NeedsSession, isSmartAccount, startSession, tradeViaSession } from "../../lib/nido/trade";
 import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
 import { useToast } from "./Toast";
@@ -96,14 +97,17 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
     const amount = kind === "buy" ? buyBase : sellBase;
     const quote = kind === "buy" ? buyQuote.value : sellQuote.value;
     const min = quote != null ? (quote * (10_000n - SLIPPAGE_BPS)) / 10_000n : 0n;
+    const smart = isSmartAccount(address);
     setBusy(true);
     const id = toast.push({
       type: "loading",
       title: kind === "buy" ? `Buying ${name}…` : `Selling ${name}…`,
-      message: "Confirm in your wallet. Settles in one Stellar ledger (~5s).",
+      message: smart ? "Signing with your Nido session…" : "Confirm in your wallet. Settles in one Stellar ledger (~5s).",
     });
     try {
-      const r = await write<bigint>(address, sign, basket.vault, kind, [addr(address), i128(amount), i128(min)]);
+      const r = smart
+        ? await tradeViaSession(kind, address, basket, amount, min)
+        : await write<bigint>(address, sign, basket.vault, kind, [addr(address), i128(amount), i128(min)]);
       const got = BigInt(r.value);
       toast.update(id, {
         type: "success",
@@ -123,7 +127,16 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
       else setSellAmount("");
       refresh();
     } catch (e) {
-      toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: String((e as Error)?.message ?? e) });
+      if (e instanceof NeedsSession) {
+        toast.update(id, {
+          type: "info",
+          title: "Approve trading once (24h)",
+          message: "Nido needs you to approve this app: one passkey tap per rule, then come back and trade.",
+          action: { label: "Enable trading", onClick: () => { void startSession(address, kind, basket); } },
+        });
+      } else {
+        toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: String((e as Error)?.message ?? e) });
+      }
     } finally {
       setBusy(false);
     }

@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 
 import { BASKETS } from "../../lib/baskets";
 import { useData } from "../../lib/data";
+import { resumeAppSession } from "../../lib/nido/trade";
 import { useWallet } from "../../lib/wallet";
 import { DarwinHome } from "../darwin/DarwinHome";
 import { HeroActions, darwinContainer } from "../darwin/shell";
@@ -59,6 +60,19 @@ export function App() {
     const onPop = () => setOpenSymbol(knownSymbol(new URLSearchParams(window.location.search).get("b")));
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  // On return from Nido's grant pages, record the approval (it chains to the next grant on its own).
+  useEffect(() => {
+    void resumeAppSession().then((r) => {
+      if (!r) return;
+      if (r.outcome === "approved") {
+        toast.push({ type: "success", title: "Trading enabled ✓", message: "Your Nido session is active for 24h. You can trade now." });
+        refresh();
+      } else if (r.outcome === "refused") {
+        toast.push({ type: "error", title: "Approval failed", message: r.message ?? "Nido refused the approval." });
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   usePanelScroll(openSymbol);
 
