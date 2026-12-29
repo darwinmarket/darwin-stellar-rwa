@@ -51,3 +51,16 @@ compliance baked in. Nothing comparable exists for on-chain basket/index product
 - `buy` circuit compiles + tests. Next: `deposit`/`sell`/`withdraw` circuits, generate VKs (bb 0.87),
   flesh out the Soroban contract (Merkle append + nullifier storage + UltraHonk call + oracle band check),
   and a client (note management, in-browser proving, tree sync). Mainnet waits on upstream ZK + audits.
+
+## ZK pipeline validated (2026-10-26)
+With the **exact production toolchain** (nargo 1.0.0-beta.9 + **bb 0.87.0**, the bb version the on-chain
+UltraHonk verifier accepts):
+- All 4 circuits compile (`buy` 181, `sell` 183, `withdraw` 175, `deposit` 8 ACIR opcodes).
+- Deployable UltraHonk **verification keys generated** for every circuit (`vks/*.vk`, 1764 bytes each) --
+  these are what the shielded-vault's verifier contract registers (same shape as OZ's `vks/*.vk.bin`).
+- Full **prove -> verify succeeds** end-to-end on the commitment statement (`scripts/prove-verify-smoke.sh`:
+  compile -> execute -> `bb prove` -> `bb verify` = "Proof verified successfully").
+
+So the cryptographic core is real and runnable today. Remaining: a witness/prover for the full Merkle
+circuits (build a consistent tree + openings), the Soroban contract body (Merkle append, nullifier
+storage, verifier call, oracle band), and the in-browser client. Mainnet waits on upstream audits.
