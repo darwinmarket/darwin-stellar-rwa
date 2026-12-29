@@ -1,7 +1,7 @@
 // Darwin shielded WITHDRAW -- spend a USDC note, release a PUBLIC amount to the public ledger.
 use keccak256::keccak256;
 
-global TREE_DEPTH: u32 = 8;
+global TREE_DEPTH: u32 = 20;
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).
@@ -51,12 +51,18 @@ fn index_from_bits(dirs: [u1; TREE_DEPTH]) -> Field {
 fn main(
     secret: Field, amount: Field, blinding: Field,
     path: [Field; TREE_DEPTH], dirs: [u1; TREE_DEPTH],
+    secret_change: Field, blinding_change: Field, // change-note witness (for the unspent remainder)
     root: pub Field, nullifier: pub Field, amount_out: pub Field, recipient: pub Field,
+    change_commitment: pub Field,                 // commitment of the change note (amount - amount_out)
 ) {
     let leaf = hash3(secret, amount, blinding);
     assert(compute_root(leaf, path, dirs) == root);
     assert(nullifier == hash2(secret, index_from_bits(dirs)));
-    amount.assert_max_bit_size::<96>();  // bound the released amount (no field wraparound)
-    assert(amount_out == amount);     // full withdraw (prototype; partial => add a change note + commitment)
-    assert(recipient != 0);           // recipient is a public input, bound into the proof so it can't be redirected
+    // partial withdraw: release amount_out (<= note value), re-commit the remainder as a change note
+    amount.assert_max_bit_size::<96>();
+    amount_out.assert_max_bit_size::<96>();
+    assert((amount_out as u128) <= (amount as u128));
+    let change = amount - amount_out;
+    assert(change_commitment == hash3(secret_change, change, blinding_change));
+    assert(recipient != 0); // recipient is a public input, bound into the proof so it can't be redirected
 }

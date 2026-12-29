@@ -7,7 +7,7 @@
 
 use keccak256::keccak256;
 
-global TREE_DEPTH: u32 = 8;
+global TREE_DEPTH: u32 = 20;
 // NAV (nav_per_share) is in USDC base units per whole share (7-dec), same scale the basket reports.
 global PRICE_SCALE: Field = 10000000;
 

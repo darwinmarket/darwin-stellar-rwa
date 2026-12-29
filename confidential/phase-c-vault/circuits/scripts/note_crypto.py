@@ -8,7 +8,7 @@ Validated on testnet: the empty-tree root, every appended root, and the recipien
 """
 from Crypto.Hash import keccak
 
-DEPTH = 8
+DEPTH = 20
 
 def _kc(b): k = keccak.new(digest_bits=256); k.update(b); return k.digest()
 def _trunc(h): return bytes([0]) + h[1:32]

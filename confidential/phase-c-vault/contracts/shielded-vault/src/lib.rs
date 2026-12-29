@@ -23,7 +23,7 @@ use soroban_sdk::{
     token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
 };
 
-const DEPTH: u32 = 8; // Merkle depth (256 leaves per tree; prototype size)
+const DEPTH: u32 = 20; // Merkle depth (~1M leaves per tree)
 const ROOT_RING: u32 = 32; // recent roots kept acceptable per tree
 const CT_DEPOSIT: u32 = 0;
 const CT_WITHDRAW: u32 = 1;
@@ -203,6 +203,7 @@ impl ShieldedVault {
     /// made for one recipient cannot be redirected.
     pub fn withdraw(
         e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, amount_out: i128, to: Address,
+        change_commitment: BytesN<32>,
     ) -> Result<(), Error> {
         if amount_out <= 0 {
             return Err(Error::ZeroAmount);
@@ -218,11 +219,14 @@ impl ShieldedVault {
         Self::put_bn(&e, &mut pi, &nullifier);
         Self::put_u(&e, &mut pi, amount_out as u128);
         Self::put_bn(&e, &mut pi, &recipient_field);
+        Self::put_bn(&e, &mut pi, &change_commitment);
         if !VerifierClient::new(&e, &cfg.verifier).verify_proof(&CT_WITHDRAW, &pi, &proof) {
             return Err(Error::BadProof);
         }
         Self::spend(&e, &nullifier);
         TokenClient::new(&e, &cfg.usdc).transfer(&e.current_contract_address(), &to, &amount_out);
+        // the unspent remainder stays shielded as a change note appended to the USDC tree
+        Self::append(&e, Tree::Usdc, &change_commitment)?;
         Withdrawn { nullifier, to, amount: amount_out }.publish(&e);
         Ok(())
     }
