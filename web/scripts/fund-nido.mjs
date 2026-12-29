@@ -6,7 +6,7 @@
  * transfer(from, to, amount) works for any holder, including a contract destination.
  *
  * USAGE (testnet): run with the secret of a CLASSIC account (G-address) that holds USDC + some XLM.
- *   STELLAR_SECRET=S...  node scripts/fund-nido.mjs <C-address> [amount-usdc]
+ *   STELLAR_SECRET=S...  node web/scripts/fund-nido.mjs <C-address> [amount-usdc]  (run from the repo root; resolves web/node_modules)
  * e.g. the Darwin admin account (holds ~4.5 USDC) or any G-address you funded via Circle.
  */
 import {
@@ -21,7 +21,7 @@ const secret = process.env.STELLAR_SECRET;
 const to = process.argv[2];
 const amountHuman = process.argv[3] ?? "4";
 if (!secret || !to) {
-  console.error("usage: STELLAR_SECRET=S... node scripts/fund-nido.mjs <C-address> [amount-usdc]");
+  console.error("usage: STELLAR_SECRET=S... node web/scripts/fund-nido.mjs <C-address> [amount-usdc]  (run from the repo root; resolves web/node_modules)");
   process.exit(1);
 }
 
