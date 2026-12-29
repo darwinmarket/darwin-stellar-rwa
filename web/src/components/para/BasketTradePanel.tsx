@@ -15,7 +15,8 @@ import { EXPLORER } from "../../lib/config";
 import { formatUnits, parseUnits, toNum, useData } from "../../lib/data";
 import { balanceShort } from "../../lib/darwin/format";
 import { addr, i128, simulateAs, write } from "../../lib/stellar";
-import { armPendingTrade, isSmartAccount, regrantForTrade } from "../../lib/nido/trade";
+import { NeedsSession, enableSecureTrading, isSmartAccount, sessionReady, tradeViaSession } from "../../lib/nido/trade";
+import { hasSecureKey } from "../../lib/nido/vault";
 import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
 import { useToast } from "./Toast";
@@ -97,22 +98,17 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
     const amount = kind === "buy" ? buyBase : sellBase;
     const quote = kind === "buy" ? buyQuote.value : sellQuote.value;
     const min = quote != null ? (quote * (10_000n - SLIPPAGE_BPS)) / 10_000n : 0n;
-    // Nido smart account: confirm every trade with a fresh passkey grant (redirect -> Touch ID ->
-    // return); the armed order runs on the way back. Classic wallets sign in place below.
-    if (isSmartAccount(address)) {
-      armPendingTrade({ account: address, symbol, side: kind, amount: amount.toString(), min: "0" });
-      toast.push({ type: "loading", title: "Opening Nido…", message: "Approve this trade with your passkey." });
-      void regrantForTrade(address, kind, basket);
-      return;
-    }
+    const smart = isSmartAccount(address);
     setBusy(true);
     const id = toast.push({
       type: "loading",
       title: kind === "buy" ? `Buying ${name}…` : `Selling ${name}…`,
-      message: "Confirm in your wallet. Settles in one Stellar ledger (~5s).",
+      message: smart ? "Signing with your Nido session…" : "Confirm in your wallet. Settles in one Stellar ledger (~5s).",
     });
     try {
-      const r = await write<bigint>(address, sign, basket.vault, kind, [addr(address), i128(amount), i128(min)]);
+      const r = smart
+        ? await tradeViaSession(kind, address, basket, amount, min)
+        : await write<bigint>(address, sign, basket.vault, kind, [addr(address), i128(amount), i128(min)]);
       const got = BigInt(r.value);
       toast.update(id, {
         type: "success",
@@ -132,7 +128,8 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
       else setSellAmount("");
       refresh();
     } catch (e) {
-      toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: String((e as Error)?.message ?? e) });
+      const msg = e instanceof NeedsSession ? "Approve trading first (the Enable trading button)." : String((e as Error)?.message ?? e);
+      toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: msg });
     } finally {
       setBusy(false);
     }
@@ -153,9 +150,14 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
   const feeBps = buying ? BUY_FEE_BPS : SELL_FEE_BPS;
 
   const ctaDisabled = busy || balLoading || over || (buying ? buyBase <= 0n : sellBase <= 0n);
+  // A Nido smart account trades through a session key it approves once per 24h; show that as an
+  // up-front step (not a surprise after pressing Buy) while no session covers this side yet.
+  const needsSession = !!address && isSmartAccount(address) && !needsFunds && (!hasSecureKey(address) || !sessionReady(address, side, basket));
   const cta = needsFunds
     ? { label: "Add funds", onClick: () => onDeposit?.(), disabled: !onDeposit }
-    : { label: busy ? (buying ? "Buying…" : "Selling…") : `${buying ? "Buy" : "Sell"} ${symbol}`, onClick: trade, disabled: ctaDisabled };
+    : needsSession
+      ? { label: "Enable trading", onClick: () => { if (address) void enableSecureTrading(address, basket); }, disabled: busy }
+      : { label: busy ? (buying ? "Buying…" : "Selling…") : `${buying ? "Buy" : "Sell"} ${symbol}`, onClick: trade, disabled: ctaDisabled };
 
   return (
     <TradeCard
