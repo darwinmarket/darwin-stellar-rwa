@@ -7,7 +7,7 @@ Toolchain: rustc 1.99, stellar-cli 28.1, nargo 1.0.0-beta.9, bb 0.87.0. Testnet 
 | --- | --- | --- |
 | **A - Confidential shares** | hide DXBC holdings + transfers | **DEPLOYED LIVE on testnet** (verifier + 6 UltraHonk VKs, auditor w/ on-curve Grumpkin key, confidential-DXBC wrapping the shares SAC). Client proving lib = next. |
 | **B - Shielded deposit** | break depositor->buyer link via SPP | `orchestrate.ts` **wired to the real `stellar-private-payments` SDK and type-checks clean** (deposit->private transfer to a fresh identity->unshield->buy). Blocked only on a **USDC SPP pool** (public testnet ships XLM/EURC pools). |
-| **C - Shielded Vault** | end-to-end confidential deposit->NAV shares->redeem | **all four operations (deposit/buy/sell/withdraw) demonstrated live on testnet**, each verifying a real keccak UltraHonk proof on-chain; nullifier replay-protection works; USDC flows in (deposit) and out (withdraw). On-chain incremental Merkle + oracle band + Address<->Field binding = next. |
+| **C - Shielded Vault** | end-to-end confidential deposit->NAV shares->redeem | **complete + validated live on testnet**: all 4 ops verify a keccak UltraHonk proof on-chain; **on-chain incremental Merkle** (contract owns two trees, roots trustless); **NAV oracle band** (off-band nav -> #5); **Address<->Field binding** for withdraw; **in-browser prover** (noir_js+bb.js) whose proof verifies on-chain. Production hardening + audits remain. |
 
 ## Live (Phase A, testnet)
 - verifier `CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5`
@@ -24,10 +24,10 @@ successfully"; and the vault `buy` ran the proof through the on-chain UltraHonk 
   Noir circuits / WASM prover) to demo a confidential transfer end-to-end; then a "Make private" button
   in the web app. Optionally an `allowlist-policy` for KYC-gating.
 - **B:** SDK is wired + type-checked; obtain/deploy a **USDC SPP pool** (+ association-set config) and supply it as `contractConfig` to run end to end.
-- **C:** verify call + nullifier storage are DONE and demonstrated on-chain; remaining: an on-chain
-  incremental Merkle in the circuit's hash (replace the recent-roots ring), an oracle NAV band, the
-  Address<->Field binding for `withdraw`, consistent-witness tooling + an in-browser prover, and funded
-  sell/withdraw smokes.
+- **C:** verify, nullifier storage, on-chain incremental Merkle, NAV oracle band, Address<->Field
+  binding, and an in-browser prover are all DONE and validated on testnet. Remaining is production
+  hardening (deposit amount<->commitment proof, partial withdrawals/change notes, staleness on the oracle,
+  gas/really-deep trees) and third-party audits before any real-asset use.
 - **Compliance:** global view key + KYC association set before any real-asset use. All of this is testnet
   R&D; mainnet waits on upstream OZ/SPP audits + a trusted-setup ceremony.
 

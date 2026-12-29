@@ -52,3 +52,25 @@ Witness recipe (all notes at index 0 of a zero tree, nav=1, fee_bps=0): a USDC/s
 
 Remaining TODO: an on-chain incremental Merkle (replace the recent-roots ring so a submitted root is
 provably the contract's own), an oracle NAV band, and the canonical Address<->Field binding for `withdraw`.
+
+## Trustless on-chain Merkle + NAV band + recipient binding + browser prover (2026-10-26)
+The four remaining Phase-C gaps are now closed and validated live on testnet.
+- vault `CCFBKJDWUI43HEF322VWDMBGERJUA2IC7HLYPFYIAEC4CKFWMDAEZ6OC`, verifier `CAXAKK5F3DZYMSXKEDOX6634O6G3XOZ6T7FMVXQ3FDVEFNNZPOBKSVLC` (keccak VKs: deposit@0, withdraw@1, buy@2, sell@3). Circuits now hash
+  with **keccak256 truncated to 248 bits** (depth 8) -- the same hash the contract computes on-chain, so
+  there is no field-reduction mismatch (validated: Noir keccak == standard Keccak-256 == Soroban keccak256).
+
+1. **On-chain incremental Merkle (trustless).** The contract owns two incremental Merkle trees (USDC,
+   SHARE); `deposit`/`buy`/`sell` append their commitment and the contract computes the new root. The
+   empty-tree root and every appended root matched the client's `note_crypto.py` exactly; `buy` spent a
+   note against **the contract's own root** (not a submitted one) and the share note was appended
+   (`next_index(Share)` -> 1). The old trusted root-ring is gone.
+2. **NAV oracle band.** `buy`/`sell` read the Reflector oracle (`price(nav_ref=USDC)` = 1e14) and reject a
+   `nav` outside `nav_band_bps` (500). An off-band `nav=1` was rejected with `Error(Contract, #5)` = OffNav.
+3. **Address<->Field binding.** `withdraw` derives the recipient public input on-chain from `to`
+   (keccak-trunc of its ScVal XDR). A withdraw to the admin succeeded -- the on-chain encoding matched the
+   proof's recipient -- releasing 1 USDC; a proof made for one recipient cannot be redirected to another.
+4. **In-browser prover.** `prover/` proves the circuits with noir_js + bb.js (keccak oracle); a proof it
+   produced in node verified on-chain against the deployed verifier (see prover/README.md).
+
+Reproduce the witness/root math with `circuits/scripts/note_crypto.py` (keccak-truncated hash2/hash3,
+zero-subtree roots, Merkle path, and the Address encoding).
