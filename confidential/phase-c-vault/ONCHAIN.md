@@ -1,5 +1,27 @@
 # Phase C — on-chain proof verification (testnet, 2026-10-26)
 
+> **Current deployment: 2026-12-29.** Every contract was redeployed that day. The first section below is
+> the live one; the sections dated 2026-10-26 are the history of earlier deployments and keep the addresses
+> they were run against.
+
+## Full redeploy, all six vaults end to end (2026-12-29)
+`scripts/deploy-confidential.mjs` deployed one verifier (`CBBS5Q6PUO6FEBCEWSBT6A4WIIC6A4XRCTT345LM7HOFJDPCZ7I5INFF`, four VKs read back
+from the chain and compared byte for byte) and one shielded vault per basket. Each vault then ran the full
+deposit -> buy -> sell -> withdraw cycle with real UltraHonk proofs, spends submitted by the relayer
+(`web/scripts/e2e-confidential.mjs <SYMBOL>`, fee 30 bps, denominations off):
+
+| Basket | Shielded vault | Transactions |
+| --- | --- | --- |
+| DXSTK | `CAGOLNA26WMWAO2H4Q4UU7IFKGHT5M42ZNUQWD2LLVQ2JW4EZCV736SM` | [deposit](https://stellar.expert/explorer/testnet/tx/3cf18332d8a88cb0b9bdf58d7d67e90505f202b8a17df9058bda55d08ccef5dd) · [buy](https://stellar.expert/explorer/testnet/tx/6a8731c3402d7205cf78d83002e9c0e2af341ae95fa699c3ca041f7a903d4bd8) · [sell](https://stellar.expert/explorer/testnet/tx/9a3aff06a432d290bb5cfdeb96d429c27ba4fec18e037782c23496bd47d36830) · [withdraw](https://stellar.expert/explorer/testnet/tx/52dcffe0df637ba95f28f47aee784eb9930126d0fb4239b2516d2f96a43e934d) |
+| DXSE | `CCJNPTVRBJZ4LLCKKJSYS6ULXFB7HFSOBWZ4L5QAISGMCRX4F6MP4ZUC` | [deposit](https://stellar.expert/explorer/testnet/tx/570b41be3a6daaa27a8c2dfc35396bf71c50cbea84e466c92ae158e5f6c63c73) · [buy](https://stellar.expert/explorer/testnet/tx/52caf70478783ff5acd7a3dd5b1ac346c24576dba655497a2f8e14aba3a8be61) · [sell](https://stellar.expert/explorer/testnet/tx/d5bb2d52ac07ba820e1d8bf952286b206216bca64408d9572375cb1f25297299) · [withdraw](https://stellar.expert/explorer/testnet/tx/4938a7671ea9e277f7360719926108befda18374ca3b7d8da7e5a989a658e31b) |
+| DXTB | `CD5EZ6NNQM3J4WAHFAFPU7BIHZKZ5FVO3LVXBUXR4SH37WO6SDL6FLWU` | [deposit](https://stellar.expert/explorer/testnet/tx/b759f2a1116ce687c9846d8b7a77ec1c9ea05fddf2de54157eba4d6a6a2d6ae8) · [buy](https://stellar.expert/explorer/testnet/tx/9ea679c77875d1f5ad5cc5972ec1f1b36a9a1b68ad78f567bf535b5609c00b23) · [sell](https://stellar.expert/explorer/testnet/tx/01f513d6a8046d7ed543633da3bd165e60c12188eba4dc767dd477c50f5fc74b) · [withdraw](https://stellar.expert/explorer/testnet/tx/b50520f555db05d252185ed2a9526575eadc7aa6e44289418d7fdd43e84bef58) |
+| DXPC | `CAXWYIGUX32VFSMNU5GQX7BCEQX3DQZCBJRLYTHO7VMZG36QFRH4YVGZ` | [deposit](https://stellar.expert/explorer/testnet/tx/3452a0726d5fb918ce6171d608d8e3a7932e3c36ea3c3604ce51ad82493710f4) · [buy](https://stellar.expert/explorer/testnet/tx/387db1c55ef7b47adaa1cfb046a65d218a69faa03b8bd2bbfebeadb34e2d43e2) · [sell](https://stellar.expert/explorer/testnet/tx/8684e817b2a40a7597a58839bda8b009a51fbc0d656050a1c8a30f4f1770fe96) · [withdraw](https://stellar.expert/explorer/testnet/tx/170a88c295d26fb2cdca14cefbb918111a1d7a880c6448436b356c3f105a997e) |
+| DXCB | `CC7CQRMQMUYEFMFPYSCPEWU2WZ7HJ4CLJD2TKQ4P3P3JUQWMGDRVDLJX` | [deposit](https://stellar.expert/explorer/testnet/tx/beb1b3321498bf75d5a2010a23f2cc48a7831190a4fb1d373f8dd24da8f70254) · [buy](https://stellar.expert/explorer/testnet/tx/e33ccd6df7480c78659bdefd1989ba56b831e67c9e4e32a1e1a71cd2a5751769) · [sell](https://stellar.expert/explorer/testnet/tx/a557fbcbdef8025a3064db6d01c9e09b0f71dc3fcc3e1799ce6e38764cf979e2) · [withdraw](https://stellar.expert/explorer/testnet/tx/067300f48078c13791350ba3910a6b411a5820ec8d3425017cd4850d3fc8939c) |
+| DXAW | `CCFJJX74R7MPDSCLUC575PBIAUICUUQZMRUUIOFSQPIHUKVYLW2F3UAJ` | [deposit](https://stellar.expert/explorer/testnet/tx/9d2037268130f6b66297426e02424ad43b56cb0577c31a2e52728c4c3408d7bf) · [buy](https://stellar.expert/explorer/testnet/tx/959384688cb7f404c43e51330598680f23387a959ff99333bf6c5cd0ced45a1f) · [sell](https://stellar.expert/explorer/testnet/tx/af7607de18e29035247be5303fff6372bdca03fc2faf76c04e71cd2d56168748) · [withdraw](https://stellar.expert/explorer/testnet/tx/87c03da580d110cf79cd22d97653ea582e3a1d89c7145dfaf500495523ca08fd) |
+
+The rejection cases (replay, bad proof, non-canonical input, bad denomination) were not replayed on chain for
+this deployment: they are covered by the 15 contract tests and by the 2026-10-26 runs below.
+
 The Darwin shielded-BUY proof **verifies on-chain** against a live UltraHonk verifier on Stellar testnet.
 This proves the full zero-knowledge pipeline end to end, not just locally:
 
