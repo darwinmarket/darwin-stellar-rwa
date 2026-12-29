@@ -1,4 +1,47 @@
 {
+  "current": {
+    "deployedAt": "2026-12-29T18:39:49.699Z",
+    "verifier": "CBBS5Q6PUO6FEBCEWSBT6A4WIIC6A4XRCTT345LM7HOFJDPCZ7I5INFF",
+    "wasm": {
+      "verifier": "f6ca9bcf48d84f421bb487f0b521e3b091c608a1077662423ec951eff239f628",
+      "shieldedVault": "e225cf2012255fbd6dbce392ede24f171e21e3785ffd843013a0994014cd1596",
+      "fixedBasket": "c48242d307e42cdfc642534162fecaea6e7488735175bd5e6279348e793d8fbc"
+    },
+    "feeBps": 30,
+    "denoms": [],
+    "vaults": {
+      "DXSTK": {
+        "navSeed": 9999995,
+        "fixture": "CBWBOR7ZXZ3GKHTV7PFXAA6S6GVCX773RNQ23W56SCSZ373MUNZCCZ3S",
+        "shieldedVault": "CAGOLNA26WMWAO2H4Q4UU7IFKGHT5M42ZNUQWD2LLVQ2JW4EZCV736SM"
+      },
+      "DXSE": {
+        "navSeed": 9999751,
+        "fixture": "CDVLMCU4KZOLUGD7KVNTHIXUNIEEQAILPXY2GK7BVETO7MDXUHSSHJGQ",
+        "shieldedVault": "CCJNPTVRBJZ4LLCKKJSYS6ULXFB7HFSOBWZ4L5QAISGMCRX4F6MP4ZUC"
+      },
+      "DXTB": {
+        "navSeed": 10000005,
+        "fixture": "CCYRTACOYQXTYBAGIXSWKVNYHRCTZ5N4PJPVWACMLWV4MTTT3LZMCUHM",
+        "shieldedVault": "CD5EZ6NNQM3J4WAHFAFPU7BIHZKZ5FVO3LVXBUXR4SH37WO6SDL6FLWU"
+      },
+      "DXPC": {
+        "navSeed": 10000016,
+        "fixture": "CDDBZZ4S2M4TCLZSBBL5GJBAXHTOME34MQWVHEYBHM3MQN5NWA2VX6ED",
+        "shieldedVault": "CAXWYIGUX32VFSMNU5GQX7BCEQX3DQZCBJRLYTHO7VMZG36QFRH4YVGZ"
+      },
+      "DXCB": {
+        "navSeed": 10000004,
+        "fixture": "CADOIZI2XPC3QAS76AKG673M72C23CMQUO6CLUEXM3TJANLXIYVL46FO",
+        "shieldedVault": "CC7CQRMQMUYEFMFPYSCPEWU2WZ7HJ4CLJD2TKQ4P3P3JUQWMGDRVDLJX"
+      },
+      "DXAW": {
+        "navSeed": 9999237,
+        "fixture": "CBJTKSFY5IKFBTXRVIZXMRO3E5FEJTXOXJ36O4BOAZWOAG665UAWAPFY",
+        "shieldedVault": "CCFJJX74R7MPDSCLUC575PBIAUICUUQZMRUUIOFSQPIHUKVYLW2F3UAJ"
+      }
+    }
+  },
   "network": "testnet",
   "shieldedVault": "CBHIYLMLK5EFXZ4HPGAPWQZLY6DXACIIG4ERLLIUA554KWWVZXB4JUCR",
   "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
@@ -42,7 +85,7 @@
   },
   "binding": "withdraw recipient public input = on-chain keccak-trunc of the recipient Address XDR (cannot be redirected)",
   "soundness": {
-    "deposit_bound": "deposit verifies [amount, commitment] ZK proof \u2014 note value == locked USDC (mint-from-nothing closed; claiming amount=1 for a 1000000 note -> #4 BadProof)",
+    "deposit_bound": "deposit verifies [amount, commitment] ZK proof — note value == locked USDC (mint-from-nothing closed; claiming amount=1 for a 1000000 note -> #4 BadProof)",
     "range_checks": "all amounts bounded to 96 bits in-circuit; conservation uses the 14-dec NAV price scale (shares==amount at NAV $1)"
   },
   "relayer": "buy/sell/withdraw take no require_auth -> relayer submits+pays (see RELAYER.md)",
