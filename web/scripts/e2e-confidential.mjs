@@ -1,6 +1,8 @@
-// Full confidential cycle against the real DXTB shielded vault via the running dev server's
+// Full confidential cycle against a deployed shielded vault (default DXSTK, or the symbol passed as
+// first argument; address and NAV come from src/config/confidential.testnet.json) via the running server's
 // /api/confidential route (prove + relay). Deposit is submitted with the admin keypair (stands in for
 // the user's wallet). Validates bb.js-in-Next, the relay path, tree reconstruction, and the crypto.
+import { readFileSync } from "node:fs";
 import { keccak_256 } from "@noble/hashes/sha3";
 import {
   Account, Address, BASE_FEE, Contract, Keypair, StrKey, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
@@ -8,9 +10,11 @@ import {
 
 const RPC = "https://soroban-testnet.stellar.org";
 const PASS = "Test SDF Network ; September 2015";
-const API = "http://localhost:3050/stellar/api/confidential";
-const VAULT = "CB3VSDQT6QOH273BX6BIRUDSHFKHOXPRU4LRDOGEAQYAA4LMMMBQIW7X"; // DXTB fee30
-const NAV = 10032214n;
+const API = process.env.API ?? "http://localhost:3050/stellar/api/confidential";
+const CONF = JSON.parse(readFileSync(new URL("../src/config/confidential.testnet.json", import.meta.url), "utf8"));
+const SYMBOL = process.argv[2] ?? "DXSTK";
+const VAULT = CONF.vaults[SYMBOL].shieldedVault;
+const NAV = BigInt(CONF.vaults[SYMBOL].navSeed);
 const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const AMOUNT = 20000n; const FEE = 30n;
 const server = new rpc.Server(RPC);
@@ -65,7 +69,7 @@ async function submitDeposit(amount,commitHex,proofHex){
 }
 const usdcBal=async()=>scValToNative((await server.simulateTransaction(new TransactionBuilder(new Account(ADMIN,"0"),{fee:BASE_FEE,networkPassphrase:PASS}).addOperation(new Contract(USDC).call("balance",new Address(ADMIN).toScVal())).setTimeout(30).build())).result.retval);
 
-console.log("ADMIN",ADMIN);
+console.log(SYMBOL, VAULT, "ADMIN",ADMIN);
 console.log("USDC before =",(await usdcBal()).toString());
 
 // ---- BUY ----
