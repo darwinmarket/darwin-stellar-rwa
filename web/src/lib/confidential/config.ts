@@ -21,10 +21,13 @@ export const CONFIDENTIAL = conf as {
   oracle: string;
   circuitType: Record<CircuitOp, number>;
   depth: number;
+  feeBps: number;
   vaults: Record<string, VaultEntry>;
 };
 
 export const DEPTH = CONFIDENTIAL.depth;
+/** Confidential trading fee (bps), retained in the pool on buy/sell. Must match the vaults' on-chain fee_bps. */
+export const FEE_BPS = CONFIDENTIAL.feeBps;
 
 /** The shielded vault for a basket symbol, or null if that basket has no confidential vault. */
 export function vaultFor(symbol: string): VaultEntry | null {

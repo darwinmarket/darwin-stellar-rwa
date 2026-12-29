@@ -29,7 +29,7 @@ import {
 import { buyInputs, depositInputs, sellInputs, withdrawInputs } from "./circuits";
 import { loadTrees, pathFor } from "./treeState";
 import { addNote, markSpent, unspent, unspentTotal, type StoredNote } from "./noteStore";
-import { CONFIDENTIAL, vaultFor } from "./config";
+import { CONFIDENTIAL, FEE_BPS, vaultFor } from "./config";
 
 const API = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/confidential`;
 
@@ -103,8 +103,8 @@ export async function confidentialBuy(
   const spend = await waitForLeaf(vault, "usdc", commitment);
   const nullifier = noteNullifier(secret, spend.index, NOTE_USDC);
 
-  // 4. mint a share note at the pinned NAV (fee 0 on the demo vaults)
-  const shares = sharesOut(usdcAmount, nav, 0n);
+  // 4. mint a share note at the pinned NAV, minus the vault fee (retained in the pool)
+  const shares = sharesOut(usdcAmount, nav, BigInt(FEE_BPS));
   const secretOut = randomField();
   const blindingOut = randomField();
   const shareCommitment = noteCommitment(secretOut, shares, blindingOut);
@@ -117,14 +117,14 @@ export async function confidentialBuy(
       secret, amount_usdc: usdcAmount, blinding_in: blinding,
       path: spend.path, dirs: spend.dirs, root: spend.root, nullifier,
       secret_out: secretOut, shares_out: shares, blinding_out: blindingOut,
-      share_commitment: shareCommitment, nav, fee_bps: 0,
+      share_commitment: shareCommitment, nav, fee_bps: FEE_BPS,
     }),
     args: {
       vault,
       root: fieldToHex(spend.root),
       nullifier: fieldToHex(nullifier),
       share_commitment: fieldToHex(shareCommitment),
-      fee_bps: 0,
+      fee_bps: FEE_BPS,
     },
   });
 
@@ -156,7 +156,7 @@ async function sellOneNote(symbol: string, note: StoredNote, user: string): Prom
   // 1. spend the share note -> mint a USDC note
   const shareSpend = await waitForLeaf(vault, "share", shareCommitment);
   const shareNullifier = noteNullifier(secret, shareSpend.index, NOTE_SHARE);
-  const usdc = usdcOut(shares, nav, 0n);
+  const usdc = usdcOut(shares, nav, BigInt(FEE_BPS));
   const uSecret = randomField();
   const uBlinding = randomField();
   const usdcCommitment = noteCommitment(uSecret, usdc, uBlinding);
@@ -168,14 +168,14 @@ async function sellOneNote(symbol: string, note: StoredNote, user: string): Prom
       secret, shares, blinding_in: blinding,
       path: shareSpend.path, dirs: shareSpend.dirs, root: shareSpend.root, nullifier: shareNullifier,
       secret_out: uSecret, usdc_out: usdc, blinding_out: uBlinding,
-      usdc_commitment: usdcCommitment, nav, fee_bps: 0,
+      usdc_commitment: usdcCommitment, nav, fee_bps: FEE_BPS,
     }),
     args: {
       vault,
       root: fieldToHex(shareSpend.root),
       nullifier: fieldToHex(shareNullifier),
       usdc_commitment: fieldToHex(usdcCommitment),
-      fee_bps: 0,
+      fee_bps: FEE_BPS,
     },
   });
 
@@ -241,16 +241,16 @@ export function confidentialShares(user: string, symbol: string): bigint {
   return unspentTotal(user, symbol, "share");
 }
 
-/** Quote: shares minted for a USDC buy at the pinned NAV. */
+/** Quote: shares minted for a USDC buy at the pinned NAV, after the vault fee. */
 export function quoteBuyShares(symbol: string, usdcAmount: bigint): bigint {
   const v = vaultFor(symbol);
-  return v ? sharesOut(usdcAmount, BigInt(v.navSeed), 0n) : 0n;
+  return v ? sharesOut(usdcAmount, BigInt(v.navSeed), BigInt(FEE_BPS)) : 0n;
 }
 
-/** Quote: USDC released for selling `shares` at the pinned NAV. */
+/** Quote: USDC released for selling `shares` at the pinned NAV, after the vault fee. */
 export function quoteSellUsdc(symbol: string, shares: bigint): bigint {
   const v = vaultFor(symbol);
-  return v ? usdcOut(shares, BigInt(v.navSeed), 0n) : 0n;
+  return v ? usdcOut(shares, BigInt(v.navSeed), BigInt(FEE_BPS)) : 0n;
 }
 
 export { CONFIDENTIAL };

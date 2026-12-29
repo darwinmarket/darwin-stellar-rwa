@@ -17,7 +17,7 @@ import { balanceShort } from "../../lib/darwin/format";
 import { addr, i128, simulateAs, write } from "../../lib/stellar";
 import { armPendingTrade, isSmartAccount, regrantForTrade } from "../../lib/nido/trade";
 import { confidentialBuy, confidentialSell, confidentialShares, quoteBuyShares, quoteSellUsdc } from "../../lib/confidential/shieldedVault";
-import { isConfidential, vaultFor } from "../../lib/confidential/config";
+import { isConfidential, vaultFor, FEE_BPS as CONF_FEE_BPS } from "../../lib/confidential/config";
 import { subscribe as subscribeNotes } from "../../lib/confidential/noteStore";
 import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
@@ -213,7 +213,7 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
   const quote = buying ? buyQuote : sellQuote;
   const outUsd =
     quote.value != null ? (buying ? (navForDisplay != null ? toNum(quote.value) * navForDisplay : null) : toNum(quote.value)) : null;
-  const feeBps = conf ? 0 : buying ? BUY_FEE_BPS : SELL_FEE_BPS;
+  const feeBps = conf ? CONF_FEE_BPS : buying ? BUY_FEE_BPS : SELL_FEE_BPS;
 
   const ctaDisabled = busy || balLoading || over || (buying ? buyBase <= 0n : sellBase <= 0n);
   const cta = needsFunds
@@ -268,11 +268,9 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
       fine={
         quote.value != null
           ? buying
-            ? `≈ ${balanceShort(toNum(quote.value))} ${symbol}${conf ? "" : ` after the ${(feeBps / 100).toFixed(2)}% fee`}`
-            : `≈ ${formatUnits(quote.value, 7, 2)} USDC${conf ? "" : ` after the ${(feeBps / 100).toFixed(2)}% fee`}`
-          : conf
-            ? "No trading fee"
-            : `Includes the ${(feeBps / 100).toFixed(2)}% fee`
+            ? `≈ ${balanceShort(toNum(quote.value))} ${symbol} after the ${(feeBps / 100).toFixed(2)}% fee`
+            : `≈ ${formatUnits(quote.value, 7, 2)} USDC after the ${(feeBps / 100).toFixed(2)}% fee`
+          : `Includes the ${(feeBps / 100).toFixed(2)}% fee`
       }
       warn={over ? (buying ? "Amount exceeds your USDC balance." : `Amount exceeds your ${symbol} balance.`) : (quote.error ?? null)}
       notes={

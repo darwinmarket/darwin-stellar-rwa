@@ -12,9 +12,10 @@ holder through the vault's note/nullifier model and relayed spends.
 - **Sell** = shielded `sell` (share note → USDC note, relayed) + `withdraw` (USDC note → the user's wallet,
   relayed). No prompt. USDC lands back in the wallet.
 
-The only cleartext on-chain amounts (`deposit.amount`, `withdraw.amount_out`) could be restricted to fixed
-denominations for amount privacy; on these demo vaults denominations are **off** (`denoms=[]`) so arbitrary
-amounts work and the UI is unchanged.
+A **0.30% fee** (`fee_bps=30`) is applied in-circuit on buy/sell and retained in the pool (not sent to a
+fee account). The only cleartext on-chain amounts (`deposit.amount`, `withdraw.amount_out`) could be
+restricted to fixed denominations for amount privacy; on these demo vaults denominations are **off**
+(`denoms=[]`) so arbitrary amounts work and the UI is unchanged.
 
 Smart accounts (Nido / C-addresses) fall back to the existing public `buy`/`sell` path.
 
@@ -61,9 +62,9 @@ fast.
 
 ## Known limitations (demo)
 
-- Fixed-NAV fixtures (seeded at deploy) — the confidential price doesn't track live NAV drift. The trade
-  card's "live net asset value / Reflector" and "0.30% fee" copy is the app's standard text; confidential
-  vaults are fee-0 and priced at the pinned fixture NAV.
+- Fixed-NAV fixtures (seeded at deploy) — the confidential price doesn't track live NAV drift; the trade
+  card shows the pinned fixture price (and "held privately" instead of the public "live NAV / Reflector"
+  copy). The 0.30% fee is real (in-circuit, retained in the pool).
 - Event-based tree reconstruction uses a recent-ledger window (RPC event retention); fine for fresh demo
   vaults, an indexer would be needed for a long-lived deployment.
 - Denominations off (arbitrary amounts, so amounts are not uniform); anonymity-set size, relayer diversity

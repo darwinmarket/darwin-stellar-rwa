@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "note": "Per-basket confidential shielded vaults (Phase C). Each vault pins NAV via a fixed-NAV fixture seeded from the basket's live NAV at deploy, so in-browser proofs are deterministic. All vaults share one UltraHonk verifier (VKs registered) and the app's USDC SAC. denoms=[] (off) so arbitrary amounts work and the UI is unchanged; production would enable denominations.",
+  "note": "Per-basket confidential shielded vaults (Phase C). Each vault pins NAV via a fixed-NAV fixture seeded from the basket's live NAV at deploy, so in-browser proofs are deterministic. fee_bps=30 (0.30%) is retained in the pool on buy/sell. All vaults share one UltraHonk verifier (VKs registered) and the app's USDC SAC. denoms=[] (off) so arbitrary amounts work and the UI is unchanged; production would enable denominations.",
   "verifier": "CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD",
   "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "oracle": "CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
@@ -15,22 +15,23 @@
     "DXTB": {
       "navSeed": 10032214,
       "fixture": "CDESJVEGH7NWZ6PLTNEHMNJDOKKRFOZJ7P3WXQQHBDKHA26OOQMHHXIG",
-      "shieldedVault": "CD6VQMDDX6Y2HBB2AZ6VNMJYAGIPNW7MCSZUPHIYKOP2F3IV27TP3W7U"
+      "shieldedVault": "CB3VSDQT6QOH273BX6BIRUDSHFKHOXPRU4LRDOGEAQYAA4LMMMBQIW7X"
     },
     "DXEM": {
       "navSeed": 9890892,
       "fixture": "CBP5RMI6QFESJLG2LK2ZSHMRZBLKDYDXSCLNM35SYEAGNJUHCXRSBHWR",
-      "shieldedVault": "CANXPLHVQDN6FRZO7UJJ7PRWFUMR4WV3CJVJODQCP7YZSLYF6ZRR6LSN"
+      "shieldedVault": "CBDUIVAQFABWKY2UTR7Y4SD5R3T4F3ICM6WECJ2YEXMQ67H6KMLBQFO4"
     },
     "DXBC": {
       "navSeed": 9316823,
       "fixture": "CDIHLNI26SUBRYBPXGCMUKZFSFELKTPHL7WLYJC6WWUABC7CRHRJVV4X",
-      "shieldedVault": "CAV3PEQG3EL4I4UL5W6IT6HDQCKJHY2NBIGCZTVGUOCTCTCHCEWXGCI4"
+      "shieldedVault": "CCZM53KKWIN6MVZTKYU55D64RCNKASEZVKTXQABMQF77AB2Y5SAX33BJ"
     },
     "DXAW": {
       "navSeed": 9810089,
       "fixture": "CBLVVZUDNGXEQZ3OTVO5UFVBZ6VM3VZPKYEKHVIZ6TJQTZZWEW5EKHGB",
-      "shieldedVault": "CBEV7JJMDUGVJZOUCRSTUYLB4PE2NDYVSQ2IH2IKFR6GEZMNKLIWRB56"
+      "shieldedVault": "CCU2BM4A6FNJ5GH37CXO3Q2EM6NKGURPQD5LKVGLK77AZMYTW25IKFML"
     }
-  }
+  },
+  "feeBps": 30
 }

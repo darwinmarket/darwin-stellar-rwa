@@ -9,10 +9,10 @@ import {
 const RPC = "https://soroban-testnet.stellar.org";
 const PASS = "Test SDF Network ; September 2015";
 const API = "http://localhost:3050/stellar/api/confidential";
-const VAULT = "CD6VQMDDX6Y2HBB2AZ6VNMJYAGIPNW7MCSZUPHIYKOP2F3IV27TP3W7U"; // DXTB
+const VAULT = "CB3VSDQT6QOH273BX6BIRUDSHFKHOXPRU4LRDOGEAQYAA4LMMMBQIW7X"; // DXTB fee30
 const NAV = 10032214n;
 const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
-const AMOUNT = 200000n; // 0.02 USDC
+const AMOUNT = 20000n; const FEE = 30n;
 const server = new rpc.Server(RPC);
 const kp = Keypair.fromSecret(process.env.ADMIN_SECRET);
 const ADMIN = kp.publicKey();
@@ -77,19 +77,19 @@ console.log("    deposit tx",depHash);
 const sp=await waitLeaf("usdc",c);
 console.log("    usdc leaf index",sp.index,"root",fhex(sp.root).slice(0,16));
 const nul=nullif(secret,sp.index,1n);
-const shares=sharesOut(AMOUNT,NAV,0n);
+const shares=sharesOut(AMOUNT,NAV,FEE);
 const sOut=rnd(),bOut=rnd(),shc=commit(sOut,shares,bOut);
 console.log("[2] buy prove+relay -> shares",shares.toString());
-const buy=await api({mode:"relay",op:"buy",inputs:{secret:nhex(secret),amount_usdc:AMOUNT.toString(),blinding_in:nhex(blind),path:sp.path.map(nhex),dirs:sp.dirs,secret_out:nhex(sOut),shares_out:shares.toString(),blinding_out:nhex(bOut),root:nhex(sp.root),nullifier:nhex(nul),share_commitment:nhex(shc),nav:NAV.toString(),fee_bps:"0"},args:{vault:VAULT,root:fhex(sp.root),nullifier:fhex(nul),share_commitment:fhex(shc),fee_bps:0}});
+const buy=await api({mode:"relay",op:"buy",inputs:{secret:nhex(secret),amount_usdc:AMOUNT.toString(),blinding_in:nhex(blind),path:sp.path.map(nhex),dirs:sp.dirs,secret_out:nhex(sOut),shares_out:shares.toString(),blinding_out:nhex(bOut),root:nhex(sp.root),nullifier:nhex(nul),share_commitment:nhex(shc),nav:NAV.toString(),fee_bps:FEE.toString()},args:{vault:VAULT,root:fhex(sp.root),nullifier:fhex(nul),share_commitment:fhex(shc),fee_bps:Number(FEE)}});
 console.log("    buy tx",buy.hash);
 
 // ---- SELL ----
 const ssp=await waitLeaf("share",shc);
 console.log("[3] sell prove+relay (share idx",ssp.index,")");
 const snul=nullif(sOut,ssp.index,2n);
-const uOut=usdcOut(shares,NAV,0n);
+const uOut=usdcOut(shares,NAV,FEE);
 const uS=rnd(),uB=rnd(),uc=commit(uS,uOut,uB);
-const sell=await api({mode:"relay",op:"sell",inputs:{secret:nhex(sOut),shares:shares.toString(),blinding_in:nhex(bOut),path:ssp.path.map(nhex),dirs:ssp.dirs,secret_out:nhex(uS),usdc_out:uOut.toString(),blinding_out:nhex(uB),root:nhex(ssp.root),nullifier:nhex(snul),usdc_commitment:nhex(uc),nav:NAV.toString(),fee_bps:"0"},args:{vault:VAULT,root:fhex(ssp.root),nullifier:fhex(snul),usdc_commitment:fhex(uc),fee_bps:0}});
+const sell=await api({mode:"relay",op:"sell",inputs:{secret:nhex(sOut),shares:shares.toString(),blinding_in:nhex(bOut),path:ssp.path.map(nhex),dirs:ssp.dirs,secret_out:nhex(uS),usdc_out:uOut.toString(),blinding_out:nhex(uB),root:nhex(ssp.root),nullifier:nhex(snul),usdc_commitment:nhex(uc),nav:NAV.toString(),fee_bps:FEE.toString()},args:{vault:VAULT,root:fhex(ssp.root),nullifier:fhex(snul),usdc_commitment:fhex(uc),fee_bps:Number(FEE)}});
 console.log("    sell tx",sell.hash,"-> usdc_out",uOut.toString());
 
 // ---- WITHDRAW ----
