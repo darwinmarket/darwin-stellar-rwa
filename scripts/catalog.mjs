@@ -1,8 +1,8 @@
 // Constituents + baskets. Each constituent is a testnet mirror of a real (or realistic) asset, priced
 // on-chain: crypto via Reflector's CEX/DEX feed, FX + gold via its fiat feed, and everything else from a
 // Fixed USD reference (plus the instrument's yield accrual for bills / bonds). Stocks are stand-in
-// tokens priced from a live-market snapshot (RedStone's public gateway is deprecated; a keeper can
-// refresh them via oracle.set_feed — see scripts/price-keeper.mjs).
+// tokens priced from a live-market snapshot (29 December 2026; RedStone's public gateway is
+// closed). The oracle admin can refresh them with oracle.set_feed, or edit them here and redeploy.
 export const REFLECTOR = {
   crypto: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", // testnet: external CEXs & DEXs
   fiat: "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W", // testnet: fiat exchange rates
@@ -27,25 +27,25 @@ export const CONSTITUENTS = [
   { sym: "AQUA", name: "Aquarius", issuer: "Aquarius", kind: "Stellar DeFi", feed: { fixed: px(0.002) }, apyBps: 0 },
 
   // Private credit (securitized private debt / RWA) — invented tokenized bonds, fixed near par + yield
-  { sym: "HSME", name: "Helvetia SME Private Debt", issuer: "Helvetia Securitization", kind: "SME private debt", feed: { fixed: px(77.05) }, apyBps: 1200 },
-  { sym: "LREN", name: "Lumiere Real Estate Notes", issuer: "Lumiere RE Partners", kind: "Real estate debt", feed: { fixed: px(91.29) }, apyBps: 1000 },
-  { sym: "SOLB", name: "Solaris Renewable Energy Bond", issuer: "Solaris Renewables", kind: "Energy project debt", feed: { fixed: px(35.6) }, apyBps: 1150 },
-  { sym: "MEMC", name: "Meridian Emerging-Market Credit", issuer: "Meridian Capital", kind: "Emerging-market credit", feed: { fixed: px(91.65) }, apyBps: 1500 },
-  { sym: "ATLI", name: "Atlas Infrastructure Debt", issuer: "Atlas Infra", kind: "Infrastructure debt", feed: { fixed: px(27.55) }, apyBps: 1050 },
+  { sym: "HSME", name: "Helvetia SME Private Debt", issuer: "Helvetia Securitization", kind: "SME private debt", feed: { fixed: px(76.24) }, apyBps: 1200 },
+  { sym: "LREN", name: "Lumiere Real Estate Notes", issuer: "Lumiere RE Partners", kind: "Real estate debt", feed: { fixed: px(90.64) }, apyBps: 1000 },
+  { sym: "SOLB", name: "Solaris Renewable Energy Bond", issuer: "Solaris Renewables", kind: "Energy project debt", feed: { fixed: px(35.13) }, apyBps: 1150 },
+  { sym: "MEMC", name: "Meridian Emerging-Market Credit", issuer: "Meridian Capital", kind: "Emerging-market credit", feed: { fixed: px(89.71) }, apyBps: 1500 },
+  { sym: "ATLI", name: "Atlas Infrastructure Debt", issuer: "Atlas Infra", kind: "Infrastructure debt", feed: { fixed: px(26.78) }, apyBps: 1050 },
 
   // Corporate bonds — invented tokenized corporate bonds with on-chain coupons
-  { sym: "APXB", name: "Apex Industries 2029", issuer: "Apex Industries", kind: "Corporate bond", feed: { fixed: px(103.85) }, apyBps: 550 },
-  { sym: "NRDB", name: "Nordia Capital Note", issuer: "Nordia Capital", kind: "Corporate bond", feed: { fixed: px(79.25) }, apyBps: 500 },
-  { sym: "VRTB", name: "Vertex Telecom 2030", issuer: "Vertex Telecom", kind: "Corporate bond", feed: { fixed: px(49.35) }, apyBps: 650 },
-  { sym: "LUMB", name: "Lumen Freight Bond", issuer: "Lumen Freight", kind: "Corporate bond", feed: { fixed: px(77.63) }, apyBps: 470 },
-  { sym: "ORNB", name: "Orion Energy 2028", issuer: "Orion Energy", kind: "Corporate bond", feed: { fixed: px(51.47) }, apyBps: 700 },
+  { sym: "APXB", name: "Apex Industries 2029", issuer: "Apex Industries", kind: "Corporate bond", feed: { fixed: px(102.72) }, apyBps: 550 },
+  { sym: "NRDB", name: "Nordia Capital Note", issuer: "Nordia Capital", kind: "Corporate bond", feed: { fixed: px(78.57) }, apyBps: 500 },
+  { sym: "VRTB", name: "Vertex Telecom 2030", issuer: "Vertex Telecom", kind: "Corporate bond", feed: { fixed: px(48.81) }, apyBps: 650 },
+  { sym: "LUMB", name: "Lumen Freight Bond", issuer: "Lumen Freight", kind: "Corporate bond", feed: { fixed: px(77.12) }, apyBps: 470 },
+  { sym: "ORNB", name: "Orion Energy 2028", issuer: "Orion Energy", kind: "Corporate bond", feed: { fixed: px(51.12) }, apyBps: 700 },
 
   // Stocks — stand-in tokenized equities, fixed to a live-market snapshot (keeper-refreshable)
-  { sym: "NVDA", name: "NVIDIA", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(210.96) }, apyBps: 0 },
-  { sym: "AAPL", name: "Apple", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(347.73) }, apyBps: 0 },
-  { sym: "MSFT", name: "Microsoft", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(524.51) }, apyBps: 0 },
-  { sym: "GOOGL", name: "Alphabet", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(320.21) }, apyBps: 0 },
-  { sym: "AMZN", name: "Amazon", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(248.0) }, apyBps: 0 },
+  { sym: "NVDA", name: "NVIDIA", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(139.78) }, apyBps: 0 },
+  { sym: "AAPL", name: "Apple", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(343.35) }, apyBps: 0 },
+  { sym: "MSFT", name: "Microsoft", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(459.79) }, apyBps: 0 },
+  { sym: "GOOGL", name: "Alphabet", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(285.59) }, apyBps: 0 },
+  { sym: "AMZN", name: "Amazon", issuer: "Tokenized equity", kind: "US equity", feed: { fixed: px(272.73) }, apyBps: 0 },
 ];
 
 export const BASKETS = [
