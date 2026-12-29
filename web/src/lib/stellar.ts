@@ -110,11 +110,6 @@ const NIDO_RELAYER_URL = "https://nido.fly.dev";
 // A public, always-funded testnet account, used only so prepare/simulate is well-formed. It never
 // signs or pays: the relayer swaps in its own channel account as the real source.
 const RELAYER_SIM_SOURCE = "GCYVFKNTVZA5AY3KJWPW4NU4247UDDFFOCT4C3WCOKUDQQABIZRZ46I3";
-// Placeholder resource-fee cap for the tx we hand Nido to sign. A smart-account (custom-account) auth
-// simulated in RECORDING mode reports an absurd resource fee (it can't price the passkey __check_auth
-// without the real signature), which overflows the uint32 tx fee. The relayer re-simulates with the
-// real signature and sets the true fee, so this value is throwaway — it only needs to be valid.
-const RELAYER_FEE_CAP = 20_000_000n; // 2 XLM, well under the uint32 tx-fee ceiling
 
 type RelayerStatus = "pending" | "sent" | "submitted" | "confirmed" | "failed" | "expired";
 interface RelayerTx {
@@ -190,24 +185,18 @@ async function writeViaRelayer<T = unknown>(
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(120)
     .build();
-  // useUpgradedAuth:false records LEGACY v1 address auth, not the CAP-71 AddressV2 (SorobanCredentialsType
-  // value 2) that stellar-sdk 17 opts into by default. Nido's wallet SDK can't parse AddressV2 yet
-  // ("XDR Read Error: unknown SorobanCredentialsType member for value 2"), so it must receive a type-1
-  // Address credential to sign; the network still accepts v1 (AddressV2 only becomes mandatory later).
+  // Simulate ONLY to read the expected return (shares). useUpgradedAuth:false keeps the sim on legacy
+  // v1 auth, matching the wallet's own SDK (which never opts into CAP-71 AddressV2).
   const sim = await server.simulateTransaction(raw, undefined, undefined, false);
   if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(simError(sim, method));
-  // Cap the (inflated) recording-mode resource fee so the placeholder tx is valid; see RELAYER_FEE_CAP.
-  try {
-    sim.transactionData.setResourceFee(RELAYER_FEE_CAP);
-  } catch {
-    /* tolerate older sdk data shapes */
-  }
-  (sim as unknown as { minResourceFee: string }).minResourceFee = RELAYER_FEE_CAP.toString();
-  const prepared = rpc.assembleTransaction(raw, sim).build();
-  // The simulated return value is what the trade yields (within the min slippage we pass in args).
   const expected = (sim.result ? scValToNative(sim.result.retval) : undefined) as T;
-  // Nido runs the passkey ceremony and injects the smart account's auth-entry signature.
-  const signedXdr = await sign(prepared.toXDR());
+  // Hand the wallet the RAW invoke, NOT a pre-assembled tx: it simulates, builds the smart account's
+  // auth entry, and signs it as one consistent unit. If we pre-attach our own auth entry, the wallet
+  // re-simulates with a fresh nonce yet signs/submits an inconsistent mix, and __check_auth then rejects
+  // it (Error(Contract,#3014) / Error(Auth,InvalidAction)). The relayer re-simulates for the footprint
+  // and fee, so the raw tx needs no resource data from us. (This is also the module's intended usage:
+  // "signTransaction simulates to find the smart account's auth entry".)
+  const signedXdr = await sign(raw.toXDR());
   const signed = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE) as Transaction;
   const { func, auth } = extractFuncAndAuth(signed);
   const submitted = await relayerSubmit(func, auth);
