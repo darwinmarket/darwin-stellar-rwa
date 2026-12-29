@@ -153,5 +153,11 @@ export function takePendingTrade(): PendingTrade | null {
 
 /** Force a grant ceremony for just this trade's side (navigates away; resume + run on return). */
 export function regrantForTrade(address: string, side: "buy" | "sell", basket: Basket): Promise<never> {
-  return requestSession({ account: address, grants: tradeGrants(side, basket), base: NIDO_BASE, friendbotUrl });
+  const vault = vaultGrant(basket);
+  const token = side === "buy" ? usdcGrant() : sharesGrant(basket);
+  // The token grant is the per-trade passkey tap (it re-authorizes the spend/burn for this trade).
+  // Keep the vault grant standing — include it only when it isn't granted yet — so a routine trade
+  // is a single tap, and buys skip the cap prompt entirely (the USDC grant already carries a cap).
+  const grants = sessionStatus(address, [vault]).state === "ready" ? [token] : [vault, token];
+  return requestSession({ account: address, grants, base: NIDO_BASE, friendbotUrl });
 }

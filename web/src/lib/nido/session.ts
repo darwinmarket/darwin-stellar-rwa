@@ -343,7 +343,7 @@ function redirectToGrant(session: Session, base: string) {
 	const grant = session.grants.find((g) => g.expiresAt === undefined)
 	if (!grant) return
 	const back = new URL(window.location.href)
-	back.search = ""
+	for (const key of ANSWER) back.searchParams.delete(key)
 	back.hash = ""
 	window.location.assign(
 		grantUrl({
