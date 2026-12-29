@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy the OpenZeppelin confidential-token stack on testnet, wrapping Darwin's DXBC SHARES token,
-# so holdings and transfers of DXBC become confidential (Pedersen commitments on Grumpkin).
+# Deploy the OpenZeppelin confidential-token stack on testnet, wrapping a Darwin basket's SHARES token,
+# so holdings and transfers of it become confidential (Pedersen commitments on Grumpkin).
 #
 # Prereqs:
 #   - A checkout of OpenZeppelin/stellar-contracts @ v0.8.0 at $OZ_DIR, built with `stellar contract build`
@@ -15,7 +15,7 @@ set -euo pipefail
 OZ_DIR="${OZ_DIR:?set OZ_DIR to the OpenZeppelin/stellar-contracts v0.8.0 checkout}"
 ADMIN="${ADMIN:-darwin-stellar-admin}"
 NET="${NET:-testnet}"
-DXBC_SHARES="${DXBC_SHARES:-CD3EPMYXMVOCWJXRO6JEYEXZU4ZAS73FE5WLDCLT6XJIFXXHO2E3CSAN}"  # Darwin DXBC shares SAC (testnet)
+SHARES="${SHARES:-CDIJ2SGAZUIKNNMPLNY6MCLECKNJQAI54FDT52FLLML2UNQUTHYJAHBH}"  # Darwin DXSTK shares (testnet)
 AUDITOR_PUBKEY="${AUDITOR_PUBKEY:?set AUDITOR_PUBKEY to the 64-byte Grumpkin auditor pubkey (hex)}"
 VKS="$(cd "$(dirname "$0")/.." && pwd)/vks"
 WASM="$OZ_DIR/target/wasm32v1-none/release"
@@ -29,10 +29,10 @@ echo ">> 1. verifier"
 VERIFIER=$(deploy "$WASM/confidential_verifier_example.wasm" --admin "$ADMIN" --manager "$ADMIN")
 echo "   verifier=$VERIFIER"
 # register one UltraHonk verification key per circuit
-declare -A CIRCUITS=( [Register]=register [Withdraw]=withdraw [Transfer]=transfer \
-                      [SpenderTransfer]=spender_transfer [SetSpender]=set_spender [Clawback]=clawback )
+declare -A CIRCUITS=( [0]=register [1]=withdraw [2]=transfer \
+                      [3]=spender_transfer [4]=set_spender [100]=clawback )
 for ct in "${!CIRCUITS[@]}"; do
-  inv "$VERIFIER" register_verification_key --circuit_type "$ct" --verification_key "$(hexof "$VKS/${CIRCUITS[$ct]}.vk.bin")"
+  inv "$VERIFIER" register_verification_key --circuit_type "$ct" --verification_key "$(hexof "$VKS/${CIRCUITS[$ct]}.vk.bin")" --operator "$ADMIN"
   echo "   registered VK: $ct"
 done
 
@@ -41,14 +41,14 @@ AUDITOR=$(deploy "$WASM/confidential_auditor_example.wasm" --admin "$ADMIN" --ma
 inv "$AUDITOR" register_key --auditor_id 1 --point "$AUDITOR_PUBKEY" --operator "$ADMIN"
 echo "   auditor=$AUDITOR (auditor_id=1)"
 
-echo ">> 3. compliant confidential token, underlying = DXBC shares"
+echo ">> 3. compliant confidential token, underlying = basket shares"
 TOKEN=$(deploy "$WASM/confidential_compliant_token_example.wasm" \
-  --admin "$ADMIN" --underlying_asset "$DXBC_SHARES" --verifier "$VERIFIER" --auditor "$AUDITOR" \
+  --admin "$ADMIN" --underlying_asset "$SHARES" --verifier "$VERIFIER" --auditor "$AUDITOR" \
   --compliance '{"policy":null,"sac_passthrough":true}')
-echo "   confidential-DXBC=$TOKEN"
+echo "   confidential-shares=$TOKEN"
 
 cat > "$OUT" <<JSON
 { "network":"$NET", "verifier":"$VERIFIER", "auditor":"$AUDITOR", "auditor_id":1,
-  "confidentialDxbc":"$TOKEN", "underlying":"$DXBC_SHARES" }
+  "confidentialShares":"$TOKEN", "underlyingSymbol":"DXSTK", "underlying":"$SHARES" }
 JSON
 echo ">> done -> $OUT"
