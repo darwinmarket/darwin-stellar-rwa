@@ -68,3 +68,19 @@ Register each account with Darwin's `auditor_id`. The auditor view key lets a re
 6. Smoke test: register → deposit shares → transfer → withdraw, confirming balances stay hidden.
 
 Status: **testnet prototype only**. Upstream ZK verification is a preview — do not use with real value.
+
+## DEPLOYED LIVE ON TESTNET (2026-10-26)
+The full Phase-A confidential stack is deployed, wrapping Darwin's DXBC shares (see `deployed.testnet.json`):
+
+| Contract | Address |
+| --- | --- |
+| verifier (+ 6 UltraHonk VKs) | `CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5` |
+| auditor (auditor_id 1, Grumpkin key on-curve) | `CC7VL5GXVUWIIT6AZPSAMSGGPRYODUI73KY3YGEGE6YLIFBFCGZ2ZGML` |
+| **confidential-DXBC** (underlying = DXBC shares SAC) | `CCAT7OMRV5CV6LFGLCDIZ3NIT5HBM7E7GU5R2KW7MFI6NMEY64IUCMG3` |
+
+Registering a confidential account and proving a transfer needs the client proving library (next step).
+The on-chain infrastructure -- verifier, verification keys, auditor, confidential wrapper -- is live.
+
+CLI notes for the deploy (stellar-cli 28.1): enum args take the numeric discriminant (`--circuit_type 0`);
+role-gated entrypoints need an explicit `--operator <G-addr>`; struct args take JSON (`--compliance '{...}'`);
+`BytesN<64>`/`Bytes` take hex. The auditor Grumpkin pubkey comes from `../tools/grumpkin-keygen/keygen.sh`.
