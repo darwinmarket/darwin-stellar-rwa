@@ -22,7 +22,7 @@
 //! domain-tagged per tree and their storage TTL is bumped so a spent note can never resurface. Testnet R&D.
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
     token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
 };
 
@@ -126,6 +126,10 @@ pub struct ShieldedVault;
 #[contractimpl]
 impl ShieldedVault {
     pub fn __constructor(e: Env, cfg: Config) {
+        // reject a misconfigured fee at deploy time (fee_bps > 10000 would make every buy/sell revert)
+        if cfg.fee_bps > 10000 {
+            panic_with_error!(&e, Error::WrongFee);
+        }
         e.storage().instance().set(&DataKey::Config, &cfg);
         Self::tree_init(&e, Tree::Usdc);
         Self::tree_init(&e, Tree::Share);

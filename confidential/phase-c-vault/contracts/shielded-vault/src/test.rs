@@ -196,3 +196,17 @@ fn stale_nav_reverts_buy() {
     let r = f.vault.try_buy(&Bytes::new(&f.e), &root, &bn(&f.e, 2), &bn(&f.e, 3), &0);
     assert!(r.is_err());
 }
+
+#[test]
+#[should_panic]
+fn constructor_rejects_fee_over_cap() {
+    let e = Env::default();
+    e.mock_all_auths();
+    let admin = Address::generate(&e);
+    let usdc = e.register_stellar_asset_contract_v2(admin.clone()).address();
+    let cfg = Config {
+        usdc, verifier: Address::generate(&e), oracle: Address::generate(&e),
+        fee_bps: 10001, basket: Address::generate(&e),
+    };
+    let _ = e.register(ShieldedVault, (cfg,)); // must panic (fee over cap)
+}

@@ -88,6 +88,7 @@ fn main(
     shares_out.assert_max_bit_size::<96>();
     nav.assert_max_bit_size::<96>();
     assert(nav != 0);
+    fee_bps.assert_max_bit_size::<16>(); // bound so the u64 cast is exact (no low-bit truncation)
     assert((fee_bps as u64) <= 10000);
 
     // 4. value conservation at the public NAV (nav is supplied by the contract from basket.nav(), so the

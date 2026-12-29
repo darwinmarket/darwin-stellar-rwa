@@ -66,6 +66,7 @@ fn main(
     usdc_out.assert_max_bit_size::<96>();
     nav.assert_max_bit_size::<96>();
     assert(nav != 0);
+    fee_bps.assert_max_bit_size::<16>(); // bound so the u64 cast is exact (no low-bit truncation)
     assert((fee_bps as u64) <= 10000);
     // value conservation selling at the contract-supplied NAV: usdc_out == floor(shares*nav*(1-fee)/PRICE_SCALE),
     // the max USDC for the shares; rounding dust stays in the pool. (nav is pinned on-chain to basket.nav().)
