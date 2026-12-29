@@ -15,7 +15,7 @@ import { EXPLORER } from "../../lib/config";
 import { formatUnits, parseUnits, toNum, useData } from "../../lib/data";
 import { balanceShort } from "../../lib/darwin/format";
 import { addr, i128, simulateAs, write } from "../../lib/stellar";
-import { NeedsSession, isSmartAccount, startSession, tradeViaSession } from "../../lib/nido/trade";
+import { NeedsSession, isSmartAccount, sessionReady, startSession, tradeViaSession } from "../../lib/nido/trade";
 import { logTrade } from "../../lib/tradeHistory";
 import { useWallet } from "../../lib/wallet";
 import { useToast } from "./Toast";
@@ -127,16 +127,8 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
       else setSellAmount("");
       refresh();
     } catch (e) {
-      if (e instanceof NeedsSession) {
-        toast.update(id, {
-          type: "info",
-          title: "Approve trading once (24h)",
-          message: "Nido needs you to approve this app: one passkey tap per rule, then come back and trade.",
-          action: { label: "Enable trading", onClick: () => { void startSession(address, kind, basket); } },
-        });
-      } else {
-        toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: String((e as Error)?.message ?? e) });
-      }
+      const msg = e instanceof NeedsSession ? "Approve trading first (the Enable trading button)." : String((e as Error)?.message ?? e);
+      toast.update(id, { type: "error", title: kind === "buy" ? "Buy failed" : "Sell failed", message: msg });
     } finally {
       setBusy(false);
     }
@@ -157,9 +149,14 @@ export function BasketTradePanel({ symbol, name, onDeposit }: { symbol: string; 
   const feeBps = buying ? BUY_FEE_BPS : SELL_FEE_BPS;
 
   const ctaDisabled = busy || balLoading || over || (buying ? buyBase <= 0n : sellBase <= 0n);
+  // A Nido smart account trades through a session key it approves once per 24h; show that as an
+  // up-front step (not a surprise after pressing Buy) while no session covers this side yet.
+  const needsSession = !!address && isSmartAccount(address) && !needsFunds && !sessionReady(address, side, basket);
   const cta = needsFunds
     ? { label: "Add funds", onClick: () => onDeposit?.(), disabled: !onDeposit }
-    : { label: busy ? (buying ? "Buying…" : "Selling…") : `${buying ? "Buy" : "Sell"} ${symbol}`, onClick: trade, disabled: ctaDisabled };
+    : needsSession
+      ? { label: "Enable trading", onClick: () => { if (address) void startSession(address, side, basket); }, disabled: busy }
+      : { label: busy ? (buying ? "Buying…" : "Selling…") : `${buying ? "Buy" : "Sell"} ${symbol}`, onClick: trade, disabled: ctaDisabled };
 
   return (
     <TradeCard
