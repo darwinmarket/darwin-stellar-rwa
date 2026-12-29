@@ -1,5 +1,18 @@
-// Darwin shielded DEPOSIT -- bind a PUBLIC usdc amount to a fresh note commitment the depositor adds.
-use std::hash::pedersen_hash;
+// Darwin shielded DEPOSIT -- bind a public USDC amount to a hidden note commitment.
+use keccak256::keccak256;
+fn trunc(h: [u8; 32]) -> Field {
+    let mut out: [u8; 32] = [0; 32];
+    for i in 1..32 { out[i] = h[i]; }
+    Field::from_be_bytes::<32>(out)
+}
+fn hash3(a: Field, b: Field, c: Field) -> Field {
+    let ab: [u8; 32] = a.to_be_bytes();
+    let bb: [u8; 32] = b.to_be_bytes();
+    let cb: [u8; 32] = c.to_be_bytes();
+    let mut buf: [u8; 96] = [0; 96];
+    for i in 0..32 { buf[i] = ab[i]; buf[32 + i] = bb[i]; buf[64 + i] = cb[i]; }
+    trunc(keccak256(buf, 96))
+}
 fn main(secret: Field, blinding: Field, amount: pub Field, commitment: pub Field) {
-    assert(commitment == pedersen_hash([secret, amount, blinding]));
+    assert(commitment == hash3(secret, amount, blinding));
 }
