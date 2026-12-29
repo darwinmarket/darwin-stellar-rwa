@@ -1,7 +1,7 @@
 # Darwin on Stellar — full dossier
 
 One token, a whole strategy — now with zero-knowledge privacy. Live demo:
-https://app.darwin.market/stellar  ·  Repo: https://github.com/darwin-miden/darwin-stellar
+https://app.darwin.market/stellar  ·  Repo: https://github.com/darwinmarket/darwin-stellar-rwa
 
 This file is the verifiable long-form version of the project: the problem, what Darwin does and why
 it is not just a lending front-end, the contract-by-contract architecture, what the testnet forced on
@@ -163,37 +163,37 @@ and confirmed no further Critical/High/Medium. A third-party audit of the circui
 setup is the remaining gate before real assets.
 
 ================================================================================
-## Deployed addresses (Stellar testnet) — explorer: stellar.expert/explorer/testnet/contract/<id>
+## Deployed addresses (Stellar testnet, redeployed 29 December 2026) — explorer: stellar.expert/explorer/testnet/contract/<id>
 ================================================================================
-UltraHonk ZK verifier: CB63E6KJN4WH7HWXEJFUS3IANZNEC4HQ3KWGQJ35GRA5HMDYYMU6QJDD
-Oracle:                CD3MX4TDCIS223HDIUTO4VYFZ4A33M24INXZCJD5X4MIGIYOQ7JM6VRD
-Market:                CBMDYXTAKW3WN2ALKMUJVMBO73H767QTZQBBHSOY6E6DHBL2Q5KYSAAC
+UltraHonk ZK verifier: CBBS5Q6PUO6FEBCEWSBT6A4WIIC6A4XRCTT345LM7HOFJDPCZ7I5INFF
+Oracle:                CA7UWMVOTS64ZAHYDYA2N2FJM7ONC7YXUXAGJVS5FNAQTIIY5P6M4D4W
+Market:                CDAUYPZ4KWRDORU7YA2JQ5XDYGEPLO6MY2AF6ENEQBCEPC3VUPLJZ4JP
 USDC (Circle SAC):     CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
 
 Basket vaults:
-  DXSTK Big Tech:          CC24J43VDJQYDLSRRY3PBAI3W2TFVS5URHV3QDQY4XPASJYHBOWZZ5YZ
-  DXSE  Stellar Ecosystem: CDRO7W7PM6Y6DK6L6XCWRBO4H35S3FHABLNS6P77OHRTS3PSINWI7WPW
-  DXTB  Global T-Bills:     CCMAMVM3VCDFWCX6XDCAPMTRHXAQTTDUZRFLQWS3F7FVWREZ77BUYT5F
-  DXPC  Realiz (private credit): CCGYEMWUUZ5MPKMX5FVPZBMGVG7PSAEKZDHBTEP2IPWRUWEOQKN7AQRR
-  DXCB  Talwex (corporate bonds): CDVOH4QPZI3WYLN4TUYTJ5CQNNAMSAXWY6M6NR4NAN4DKASC6FEACUXW
-  DXAW  All-Weather:        CCJFUETNQIQKRMVOLBNS5VLVYHJNUE3AIZZK2ZXFK5HC2PMRE6XACNMX
+  DXSTK Big Tech:          CB5CADLQPR3CGFQXYMIXNEB33D75O57CEWNGS7SLBW5M3ZUZXXS3NKE5
+  DXSE  Stellar Ecosystem: CDVEPFI7M4AB6QHBKJ6N2MSQUMVWNHJZU4DA3ZSNOTEEWJCZPQW2H3CN
+  DXTB  Global T-Bills:     CA5KCJLVZ5YLCET7MGLXXZHT66O25LXWVGBBWJVFRJ47REVEX6SGOSE5
+  DXPC  Realiz (private credit): CBZCU7RBJ6CXGM4EV6KFADK63EBRQLKMMP2CBKW2R3BZIRM4BNDA62TT
+  DXCB  Talwex (corporate bonds): CD4TTKNC3P55IEI4W3ECCMZAP7TBBJ4LVCWUYJPJRHS4UI3AXBH2Q74Z
+  DXAW  All-Weather:        CATU4G7RKT54MBC7RVUQ2J4TB7V54NF3QNAVVUHLLKYOFQTQPCDUPCKM
 
-Confidential shielded vaults (share verifier CB63E6KJ..., fee 30 bps):
-  DXSTK: CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ
-  DXSE:  CDX2ZD7CKSUM6EWL3NCM2W7GCAMJG3XS5ENU45FMZVMTSVU5WI6NQXY2
-  DXTB:  CBJN2WNKMTZ437RWIXUHWXK3PSDKVUTZ754PJEM7P7UNJF6MSWC3PEV2
-  DXPC:  CB3OFUPDCDH4T6KYV75QJWVUS2XOJJMYTQKTRO5QANR54VT77PWLS6XB
-  DXCB:  CCWAY4IGM7DF4MFUZMNHONYHJSELJFTH2TJLWLM4QB3SJSK3VG4JWMPG
-  DXAW:  CD2QH623NIBZ7VYH5SSPI7FYUEYPL4UMDDZIFUBRX3RBYG24C5MWSIBN
+Confidential shielded vaults (share verifier CBBS5Q6P..., fee 30 bps):
+  DXSTK: CAGOLNA26WMWAO2H4Q4UU7IFKGHT5M42ZNUQWD2LLVQ2JW4EZCV736SM
+  DXSE:  CCJNPTVRBJZ4LLCKKJSYS6ULXFB7HFSOBWZ4L5QAISGMCRX4F6MP4ZUC
+  DXTB:  CD5EZ6NNQM3J4WAHFAFPU7BIHZKZ5FVO3LVXBUXR4SH37WO6SDL6FLWU
+  DXPC:  CAXWYIGUX32VFSMNU5GQX7BCEQX3DQZCBJRLYTHO7VMZG36QFRH4YVGZ
+  DXCB:  CC7CQRMQMUYEFMFPYSCPEWU2WZ7HJ4CLJD2TKQ4P3P3JUQWMGDRVDLJX
+  DXAW:  CCFJJX74R7MPDSCLUC575PBIAUICUUQZMRUUIOFSQPIHUKVYLW2F3UAJ
 
 ================================================================================
 ## Re-check it yourself
 ================================================================================
 # the confidential verifier returns true for a real deposit proof, and the contract's own Merkle root:
-stellar contract invoke --id CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ --network testnet -- root --tree '"Usdc"'
-stellar contract invoke --id CDE5Y66QTIJ6H33CXC5I2QRBEWG5BO72UJG3CVW2LR6LYWCXQZETZFXZ --network testnet -- config
+stellar contract invoke --id CAGOLNA26WMWAO2H4Q4UU7IFKGHT5M42ZNUQWD2LLVQ2JW4EZCV736SM --network testnet -- root --tree '"Usdc"'
+stellar contract invoke --id CAGOLNA26WMWAO2H4Q4UU7IFKGHT5M42ZNUQWD2LLVQ2JW4EZCV736SM --network testnet -- config
 # a public basket's live NAV:
-stellar contract invoke --id CC24J43VDJQYDLSRRY3PBAI3W2TFVS5URHV3QDQY4XPASJYHBOWZZ5YZ --network testnet -- nav
+stellar contract invoke --id CB5CADLQPR3CGFQXYMIXNEB33D75O57CEWNGS7SLBW5M3ZUZXXS3NKE5 --network testnet -- nav
 # tests:
 cd confidential/phase-c-vault/contracts/shielded-vault && cargo test     # 15 contract tests
 cd confidential/phase-c-vault/circuits/buy && nargo test                 # circuit tests
