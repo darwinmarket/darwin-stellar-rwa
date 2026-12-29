@@ -6,7 +6,7 @@ import { Horizon, Keypair, Operation, Asset, TransactionBuilder, Networks, BASE_
 import { writeFileSync } from "node:fs";
 
 const N = Number(process.argv[2] ?? 10);
-const OUT = "/home/user/data/darwin/.nido-test-funders.json";
+const OUT = new URL("../../.nido-test-funders.json", import.meta.url);
 const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 const server = new Horizon.Server("https://horizon-testnet.stellar.org");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

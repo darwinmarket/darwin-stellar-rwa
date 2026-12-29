@@ -7,7 +7,7 @@ const RPC = "https://soroban-testnet.stellar.org";
 const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const TO = process.argv[2] ?? "CCCXUV36JIPD2IO6DDYRHADPTEUBEP4VASTKUDWBRKMDQQYXCQZQF4O5";
 const TARGET = BigInt(Math.round(parseFloat(process.argv[3] ?? "50") * 1e7));
-const funders = JSON.parse(readFileSync("/home/user/data/darwin/.nido-test-funders.json", "utf8"));
+const funders = JSON.parse(readFileSync(new URL("../../.nido-test-funders.json", import.meta.url), "utf8"));
 const server = new rpc.Server(RPC);
 const addr = (a) => new Address(a).toScVal();
 const i128 = (v) => nativeToScVal(v, { type: "i128" });
