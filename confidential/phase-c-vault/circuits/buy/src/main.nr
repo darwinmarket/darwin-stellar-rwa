@@ -10,6 +10,7 @@ use keccak256::keccak256;
 global TREE_DEPTH: u32 = 20;
 // NAV (nav_per_share) is in USDC base units per whole share (7-dec), same scale the basket reports.
 global PRICE_SCALE: Field = 10000000;
+global NOTE_USDC: Field = 1; // nullifier domain tag for USDC-tree notes
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).
@@ -77,21 +78,26 @@ fn main(
     let leaf = hash3(secret, amount_usdc, blinding_in);
     assert(compute_root(leaf, path, dirs) == root);
 
-    // 2. the nullifier is derived from this note (double-spend protection, note stays hidden)
-    assert(nullifier == hash2(secret, index_from_bits(dirs)));
+    // 2. the nullifier is derived from this note, domain-tagged to the USDC tree so a USDC note and a
+    //    share note that share (secret, index) can never collide in the one nullifier set.
+    assert(nullifier == hash3(secret, index_from_bits(dirs), NOTE_USDC));
 
-    // 3. range checks: bound every amount so the value identity below holds over the integers and cannot
-    //    be satisfied by field wraparound (mod p). 96 bits covers any realistic price/amount and keeps
-    //    the products well under the field modulus.
+    // 3. range checks: bound every amount so the identity below holds over the integers and cannot be
+    //    satisfied by field wraparound (mod p). 96 bits covers any realistic price/amount.
     amount_usdc.assert_max_bit_size::<96>();
     shares_out.assert_max_bit_size::<96>();
     nav.assert_max_bit_size::<96>();
     assert(nav != 0);
     assert((fee_bps as u64) <= 10000);
 
-    // 4. value conservation at the public NAV (14-dec USD price scale):
-    //    shares_out * nav * 10000 == amount_usdc * PRICE_SCALE * (10000 - fee_bps)
-    assert(shares_out * nav * 10000 == amount_usdc * PRICE_SCALE * (10000 - fee_bps));
+    // 4. value conservation at the public NAV (nav is supplied by the contract from basket.nav(), so the
+    //    spender cannot pick a favorable price). shares_out == floor(amount_usdc*PRICE_SCALE*(1-fee)/nav),
+    //    i.e. the max shares for the amount; any rounding dust stays in the pool (never in the spender's
+    //    favor). Enforced as shares_out*den <= num < (shares_out+1)*den via non-negativity range checks.
+    let num = amount_usdc * PRICE_SCALE * (10000 - fee_bps);
+    let den = nav * 10000;
+    (num - shares_out * den).assert_max_bit_size::<120>();
+    ((shares_out + 1) * den - 1 - num).assert_max_bit_size::<120>();
 
     // 5. the published share note commitment is well-formed
     assert(share_commitment == hash3(secret_out, shares_out, blinding_out));

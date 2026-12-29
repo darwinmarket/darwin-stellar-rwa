@@ -14,9 +14,12 @@
 //! contract's own. Two trees: USDC notes (deposits + sell outputs) and SHARE notes (buy outputs). A ring
 //! of recent roots is kept so a proof made against a slightly older root still validates.
 //!
-//! The NAV band reads the REAL basket NAV per share from on-chain state (and transitively the oracle,
-//! which reverts on stale prices), rejecting off-band nav. The Address<->Field
-//! binding for `withdraw` is REAL (recipient public input is derived on-chain from `to`). Testnet R&D only.
+//! NAV is PINNED on-chain: `buy`/`sell` read the live per-share basket NAV (`basket.nav()`, which reverts
+//! on a stale oracle price) and feed it as the proof's `nav` public input, so a spender cannot pick a
+//! favorable price. Value conservation is a floor (rounding dust stays in the pool). All field-valued
+//! inputs must be in canonical 248-bit form (unique encoding -> no proof-replay multi-spend). The
+//! Address<->Field binding for `withdraw` derives the recipient on-chain from `to`. Nullifiers are
+//! domain-tagged per tree and their storage TTL is bumped so a spent note can never resurface. Testnet R&D.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
@@ -28,6 +31,7 @@ mod test;
 
 const DEPTH: u32 = 20; // Merkle depth (~1M leaves per tree)
 const ROOT_RING: u32 = 32; // recent roots kept acceptable per tree
+const STATE_TTL: u32 = 3_110_400; // ~6 months at 5s/ledger; bumped on every state change (a keeper re-bumps)
 const CT_DEPOSIT: u32 = 0;
 const CT_WITHDRAW: u32 = 1;
 const CT_BUY: u32 = 2;
@@ -65,6 +69,7 @@ pub enum Error {
     OffNav = 5,
     WrongFee = 6,
     TreeFull = 7,
+    NonCanonical = 8, // a field-valued BytesN<32> input was not in canonical 248-bit form
 }
 
 #[contracttype]
@@ -90,8 +95,7 @@ pub struct Config {
     pub verifier: Address,
     pub oracle: Address,   // (informational) the oracle the basket prices against
     pub fee_bps: u32,
-    pub basket: Address,   // Darwin basket contract; its nav() gives the real per-share NAV
-    pub nav_band_bps: u32, // allowed NAV deviation from the real basket NAV, in bps
+    pub basket: Address,   // Darwin basket contract; its nav() gives the real per-share NAV (pinned on-chain)
 }
 
 #[contractevent]
@@ -136,6 +140,9 @@ impl ShieldedVault {
         if amount <= 0 {
             return Err(Error::ZeroAmount);
         }
+        if !Self::canon(&commitment) {
+            return Err(Error::NonCanonical);
+        }
         let cfg = Self::cfg(&e);
         let mut pi = Bytes::new(&e);
         Self::put_u(&e, &mut pi, amount as u128);
@@ -149,17 +156,22 @@ impl ShieldedVault {
         Ok(())
     }
 
-    /// Spend a USDC note -> mint a share note at the public NAV. Public inputs:
-    /// [root, nullifier, share_commitment, nav, fee_bps].
+    /// Spend a USDC note -> mint a share note. `nav` is NOT caller-supplied: the contract pins it to the
+    /// live basket NAV (`basket.nav()`), so the spender cannot pick a favorable price within a band.
+    /// Public inputs: [root, nullifier, share_commitment, nav, fee_bps].
     pub fn buy(
         e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, share_commitment: BytesN<32>,
-        nav: i128, fee_bps: u32,
+        fee_bps: u32,
     ) -> Result<(), Error> {
         let cfg = Self::cfg(&e);
         if fee_bps != cfg.fee_bps {
             return Err(Error::WrongFee);
         }
-        Self::guard(&e, &cfg, Tree::Usdc, &root, nav, &nullifier)?;
+        if !(Self::canon(&root) && Self::canon(&nullifier) && Self::canon(&share_commitment)) {
+            return Err(Error::NonCanonical);
+        }
+        Self::guard(&e, Tree::Usdc, &root, &nullifier)?;
+        let nav = Self::read_nav(&e, &cfg)?;
         let mut pi = Bytes::new(&e);
         Self::put_bn(&e, &mut pi, &root);
         Self::put_bn(&e, &mut pi, &nullifier);
@@ -175,17 +187,21 @@ impl ShieldedVault {
         Ok(())
     }
 
-    /// Spend a share note -> mint a USDC note at the public NAV. Public inputs:
-    /// [root, nullifier, usdc_commitment, nav, fee_bps].
+    /// Spend a share note -> mint a USDC note. `nav` is pinned on-chain to the live basket NAV (not
+    /// caller-supplied). Public inputs: [root, nullifier, usdc_commitment, nav, fee_bps].
     pub fn sell(
         e: Env, proof: Bytes, root: BytesN<32>, nullifier: BytesN<32>, usdc_commitment: BytesN<32>,
-        nav: i128, fee_bps: u32,
+        fee_bps: u32,
     ) -> Result<(), Error> {
         let cfg = Self::cfg(&e);
         if fee_bps != cfg.fee_bps {
             return Err(Error::WrongFee);
         }
-        Self::guard(&e, &cfg, Tree::Share, &root, nav, &nullifier)?;
+        if !(Self::canon(&root) && Self::canon(&nullifier) && Self::canon(&usdc_commitment)) {
+            return Err(Error::NonCanonical);
+        }
+        Self::guard(&e, Tree::Share, &root, &nullifier)?;
+        let nav = Self::read_nav(&e, &cfg)?;
         let mut pi = Bytes::new(&e);
         Self::put_bn(&e, &mut pi, &root);
         Self::put_bn(&e, &mut pi, &nullifier);
@@ -210,6 +226,9 @@ impl ShieldedVault {
     ) -> Result<(), Error> {
         if amount_out <= 0 {
             return Err(Error::ZeroAmount);
+        }
+        if !(Self::canon(&root) && Self::canon(&nullifier) && Self::canon(&change_commitment)) {
+            return Err(Error::NonCanonical);
         }
         let cfg = Self::cfg(&e);
         if !Self::root_known(&e, Tree::Usdc, &root) {
@@ -251,12 +270,9 @@ impl ShieldedVault {
     fn cfg(e: &Env) -> Config {
         e.storage().instance().get(&DataKey::Config).unwrap()
     }
-    fn guard(e: &Env, cfg: &Config, tree: Tree, root: &BytesN<32>, nav: i128, nullifier: &BytesN<32>) -> Result<(), Error> {
+    fn guard(e: &Env, tree: Tree, root: &BytesN<32>, nullifier: &BytesN<32>) -> Result<(), Error> {
         if !Self::root_known(e, tree, root) {
             return Err(Error::UnknownRoot);
-        }
-        if !Self::nav_in_band(e, cfg, nav) {
-            return Err(Error::OffNav);
         }
         Self::not_spent(e, nullifier)
     }
@@ -267,18 +283,26 @@ impl ShieldedVault {
         Ok(())
     }
     fn spend(e: &Env, nullifier: &BytesN<32>) {
-        e.storage().persistent().set(&DataKey::Nullifier(nullifier.clone()), &true);
+        let k = DataKey::Nullifier(nullifier.clone());
+        e.storage().persistent().set(&k, &true);
+        // a spent nullifier must never expire, or the note could be re-spent; bump its TTL aggressively
+        e.storage().persistent().extend_ttl(&k, STATE_TTL, STATE_TTL);
     }
-    // nav must sit within nav_band_bps of the REAL basket NAV per share (read from on-chain state).
-    // basket.nav() prices every constituent through the oracle, which reverts on a stale price, so this
-    // also enforces oracle staleness transitively.
-    fn nav_in_band(e: &Env, cfg: &Config, nav: i128) -> bool {
+    // The live per-share basket NAV, read from on-chain state and pinned as the proof's `nav` public input
+    // (the spender cannot choose it). basket.nav() prices through the oracle, which reverts on a stale
+    // price, so a stale NAV reverts the whole call -- staleness is enforced transitively.
+    fn read_nav(e: &Env, cfg: &Config) -> Result<i128, Error> {
         let p = BasketClient::new(e, &cfg.basket).nav().nav_per_share;
         if p <= 0 {
-            return false;
+            return Err(Error::OffNav);
         }
-        let band = p * (cfg.nav_band_bps as i128) / 10000;
-        nav >= p - band && nav <= p + band
+        Ok(p)
+    }
+    // canonical 248-bit form: the top byte must be zero, so each field element has a UNIQUE 32-byte
+    // encoding. Without this, n, n+r, n+2r ... all reduce to the same field element at the verifier but
+    // are DISTINCT nullifier/commitment keys here -> the same proof could be replayed to multi-spend.
+    fn canon(b: &BytesN<32>) -> bool {
+        b.to_array()[0] == 0
     }
 
     // --- public-input encoding ---
@@ -359,6 +383,7 @@ impl ShieldedVault {
             roots.pop_front();
         }
         e.storage().instance().set(&DataKey::Roots(tree), &roots);
+        e.storage().instance().extend_ttl(STATE_TTL, STATE_TTL); // keep tree/config state alive
         Ok(())
     }
     fn root_known(e: &Env, tree: Tree, root: &BytesN<32>) -> bool {

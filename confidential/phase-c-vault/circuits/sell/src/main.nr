@@ -4,6 +4,7 @@ use keccak256::keccak256;
 global TREE_DEPTH: u32 = 20;
 // NAV (nav_per_share) is in USDC base units per whole share (7-dec), same scale the basket reports.
 global PRICE_SCALE: Field = 10000000;
+global NOTE_SHARE: Field = 2; // nullifier domain tag for SHARE-tree notes
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).
@@ -58,16 +59,20 @@ fn main(
 ) {
     let leaf = hash3(secret, shares, blinding_in);
     assert(compute_root(leaf, path, dirs) == root);
-    assert(nullifier == hash2(secret, index_from_bits(dirs)));
+    // nullifier domain-tagged to the SHARE tree (no cross-tree collision with USDC notes)
+    assert(nullifier == hash3(secret, index_from_bits(dirs), NOTE_SHARE));
     // range checks so value conservation holds over the integers (no field wraparound)
     shares.assert_max_bit_size::<96>();
     usdc_out.assert_max_bit_size::<96>();
     nav.assert_max_bit_size::<96>();
     assert(nav != 0);
     assert((fee_bps as u64) <= 10000);
-    // value conservation selling at the public NAV (14-dec USD price scale):
-    // usdc_out * PRICE_SCALE * 10000 == shares * nav * (10000 - fee_bps)
-    assert(usdc_out * PRICE_SCALE * 10000 == shares * nav * (10000 - fee_bps));
+    // value conservation selling at the contract-supplied NAV: usdc_out == floor(shares*nav*(1-fee)/PRICE_SCALE),
+    // the max USDC for the shares; rounding dust stays in the pool. (nav is pinned on-chain to basket.nav().)
+    let num = shares * nav * (10000 - fee_bps);
+    let den = PRICE_SCALE * 10000;
+    (num - usdc_out * den).assert_max_bit_size::<120>();
+    ((usdc_out + 1) * den - 1 - num).assert_max_bit_size::<120>();
     assert(usdc_commitment == hash3(secret_out, usdc_out, blinding_out));
 }
 

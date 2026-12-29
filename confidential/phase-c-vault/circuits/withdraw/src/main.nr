@@ -2,6 +2,7 @@
 use keccak256::keccak256;
 
 global TREE_DEPTH: u32 = 20;
+global NOTE_USDC: Field = 1; // nullifier domain tag for USDC-tree notes
 
 // keccak256 truncated to 248 bits (top byte dropped so the digest always fits a BN254 field element);
 // matches the on-chain Soroban keccak256 incremental Merkle exactly (validated: Noir == standard Keccak-256).
@@ -57,7 +58,7 @@ fn main(
 ) {
     let leaf = hash3(secret, amount, blinding);
     assert(compute_root(leaf, path, dirs) == root);
-    assert(nullifier == hash2(secret, index_from_bits(dirs)));
+    assert(nullifier == hash3(secret, index_from_bits(dirs), NOTE_USDC)); // domain-tagged (USDC note)
     // partial withdraw: release amount_out (<= note value), re-commit the remainder as a change note
     amount.assert_max_bit_size::<96>();
     amount_out.assert_max_bit_size::<96>();

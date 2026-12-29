@@ -22,6 +22,17 @@ def zeros(depth=DEPTH):
         z.append(hash2(z[-1], z[-1]))
     return z  # z[0..depth]; z[depth] is the empty-tree root
 
+NOTE_USDC = 1
+NOTE_SHARE = 2
+
+def nullifier(secret, index, tag):
+    """Domain-tagged nullifier = hash3(secret, index, tag) (tag=1 USDC note, 2 share note)."""
+    return hash3(secret, index, tag)
+
+def floor_div(num, den):
+    """shares_out/usdc_out the circuit accepts = floor(num/den)."""
+    return num // den
+
 def compute_root(leaf, path, dirs):
     node = leaf
     for sib, d in zip(path, dirs):
