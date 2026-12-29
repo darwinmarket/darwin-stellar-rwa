@@ -6,8 +6,8 @@ Toolchain: rustc 1.99, stellar-cli 28.1, nargo 1.0.0-beta.9, bb 0.87.0. Testnet 
 | Phase | Goal | State |
 | --- | --- | --- |
 | **A - Confidential shares** | hide DXBC holdings + transfers | **DEPLOYED LIVE on testnet** (verifier + 6 UltraHonk VKs, auditor w/ on-curve Grumpkin key, confidential-DXBC wrapping the shares SAC). Client proving lib = next. |
-| **B - Shielded deposit** | break depositor->buyer link via SPP | designed + orchestration skeleton. Blocked on a **USDC SPP pool** (testnet has XLM/EURC only) + the alpha SDK. |
-| **C - Shielded Vault** | end-to-end confidential deposit->NAV shares->redeem | all 4 Noir circuits compile; keccak UltraHonk VKs; **the shielded-BUY proof verifies ON-CHAIN**; ShieldedVault contract (deposit/buy/sell/withdraw) with a **REAL on-chain verifier call** — full deposit->buy flow + nullifier replay-protection demonstrated live on testnet. On-chain Merkle + oracle band = next. |
+| **B - Shielded deposit** | break depositor->buyer link via SPP | `orchestrate.ts` **wired to the real `stellar-private-payments` SDK and type-checks clean** (deposit->private transfer to a fresh identity->unshield->buy). Blocked only on a **USDC SPP pool** (public testnet ships XLM/EURC pools). |
+| **C - Shielded Vault** | end-to-end confidential deposit->NAV shares->redeem | **all four operations (deposit/buy/sell/withdraw) demonstrated live on testnet**, each verifying a real keccak UltraHonk proof on-chain; nullifier replay-protection works; USDC flows in (deposit) and out (withdraw). On-chain incremental Merkle + oracle band + Address<->Field binding = next. |
 
 ## Live (Phase A, testnet)
 - verifier `CCPSWB6WQYIGN62GR56EOB65KWOSRZKHUPZ3XFTSGZZNQ7BIDAYJSHD5`
@@ -23,7 +23,7 @@ successfully"; and the vault `buy` ran the proof through the on-chain UltraHonk 
 - **A:** build the client proving library (account register + confidential-transfer proofs via the OZ
   Noir circuits / WASM prover) to demo a confidential transfer end-to-end; then a "Make private" button
   in the web app. Optionally an `allowlist-policy` for KYC-gating.
-- **B:** deploy (or obtain) a **USDC SPP pool** + association-set config; wire `stellar-private-payments@alpha`.
+- **B:** SDK is wired + type-checked; obtain/deploy a **USDC SPP pool** (+ association-set config) and supply it as `contractConfig` to run end to end.
 - **C:** verify call + nullifier storage are DONE and demonstrated on-chain; remaining: an on-chain
   incremental Merkle in the circuit's hash (replace the recent-roots ring), an oracle NAV band, the
   Address<->Field binding for `withdraw`, consistent-witness tooling + an in-browser prover, and funded
