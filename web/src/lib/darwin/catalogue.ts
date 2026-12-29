@@ -45,6 +45,14 @@ const SERIES: Record<string, { yahoo: string | null; inceptionRef: number; fixed
   USDY: { yahoo: null, inceptionRef: 1.1, fixedUsd: 1.1 },
   BENJI: { yahoo: null, inceptionRef: 1, fixedUsd: 1 },
   USTRY: { yahoo: null, inceptionRef: 1, fixedUsd: 1 },
+  // Aquarius — a fixed on-chain reference (no live Reflector feed)
+  AQUA: { yahoo: null, inceptionRef: 0.002, fixedUsd: 0.002 },
+  // Stocks — Yahoo series, inception close on 2026-07-01
+  NVDA: { yahoo: "NVDA", inceptionRef: 197.58 },
+  AAPL: { yahoo: "AAPL", inceptionRef: 294.38 },
+  MSFT: { yahoo: "MSFT", inceptionRef: 384.28 },
+  GOOGL: { yahoo: "GOOGL", inceptionRef: 361.21 },
+  AMZN: { yahoo: "AMZN", inceptionRef: 241.7 },
 };
 
 export const COINS: Record<string, Coin> = Object.fromEntries(

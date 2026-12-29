@@ -7,9 +7,17 @@ import { withBase } from "@/lib/basePath";
  *  Stellar RWAs the issuing sovereign's flag (bonds / bills) or the fund's mark. */
 const COIN_ICONS = new Set(["BTC", "ETH"]);
 const RWA_ICONS = new Set(["XLM", "GOLD", "USDY", "BENJI", "EUTBL", "USTRY", "GILTS", "CETES", "TESOURO"]);
+// Real brand logos served as PNG: RWA funds (Ondo USDY, Franklin BENJI), Stellar DeFi (Aquarius), stocks.
+const PNG_LOGOS = new Set(["USDY", "BENJI", "AQUA", "NVDA", "AAPL", "MSFT", "GOOGL", "AMZN"]);
 
 const logoUrl = (symbol: string) =>
-  COIN_ICONS.has(symbol) ? withBase(`/logos/crypto/${symbol}.png`) : RWA_ICONS.has(symbol) ? withBase(`/logos/rwa/${symbol}.svg`) : "";
+  PNG_LOGOS.has(symbol)
+    ? withBase(`/logos/rwa/${symbol}.png`)
+    : COIN_ICONS.has(symbol)
+      ? withBase(`/logos/crypto/${symbol}.png`)
+      : RWA_ICONS.has(symbol)
+        ? withBase(`/logos/rwa/${symbol}.svg`)
+        : "";
 
 export const StockLogo = memo(function StockLogo({ sym, size = 22 }: { sym: string; size?: number }) {
   const symbol = sym.trim().toUpperCase();

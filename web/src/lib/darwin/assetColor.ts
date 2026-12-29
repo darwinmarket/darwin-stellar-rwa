@@ -117,6 +117,19 @@ const CRYPTO: Record<string, [string, string]> = {
   GILTS: ["#8B7FF0", "#C2BBF7"],
   CETES: ["#006847", "#6FB39A"],
   TESOURO: ["#009C3B", "#F2C94C"],
+  AQUA: ["#00B8D9", "#5CD6E8"],
+  // Private credit (securitized debt / RWA)
+  HSME: ["#C0392B", "#E07B6E"],
+  LREN: ["#8E5B3C", "#B98A6E"],
+  SOLB: ["#F4A300", "#F7C95A"],
+  MEMC: ["#1E8449", "#5FB07E"],
+  ATLI: ["#5D6D7E", "#95A5A6"],
+  // Corporate bonds
+  APXB: ["#2C3E50", "#5D7792"],
+  NRDB: ["#2E86C1", "#7FB3D5"],
+  VRTB: ["#6C3483", "#A569BD"],
+  LUMB: ["#117A65", "#48C9B0"],
+  ORNB: ["#B7950B", "#D4AC0D"],
 };
 
 const OVERRIDES: Record<string, [string, string]> = {

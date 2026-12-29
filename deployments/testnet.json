@@ -2,13 +2,13 @@
   "network": "testnet",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "passphrase": "Test SDF Network ; September 2015",
-  "deployedAt": "2026-10-13T21:26:25.978Z",
+  "deployedAt": "2026-10-26T10:11:42.221Z",
   "admin": "GBXXJQJQLAZ7ENWVU2GBYVFPS5VRN7TN7YDHV7FFPPGMCE4XSTXXH23X",
   "wasm": {
-    "token": "80111e8121e95e866cb455d6c13987f9b2581db9cf29aa307ed84278c207d439",
-    "oracle": "7a4d202b0e212bda4d5a04c173c8397e5a41fbbad3c54317ab244d43cf7391df",
-    "market": "2af83e082e886753c9b31972eccbabf130f21c01b1a17d7648a770546685c34f",
-    "basket": "468fb7aae6f91b49b667bb173b2daae9ffd5c8cefded74a5bcacd480f0cddd03"
+    "token": "9dce585fe7e7724bf13adaed8d9a2df918b9e56d21c1578a19c99a233906fdec",
+    "oracle": "89c70099b25db22de593207bb49eb6ead0b078964532820b7b4b1fcbb1b22494",
+    "market": "32751ac5a99e48a23e75917aeff5ddeea734b53891419b6f705023049f570902",
+    "basket": "45f0a94bd030bbcf495ecac8d8b9decbde1a442c589bfa9f4d35f541948780e8"
   },
   "reflector": {
     "crypto": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
@@ -16,8 +16,8 @@
   },
   "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
-  "oracle": "CBPRZCN5KOILNH4LN54JXZ737HKAOKVK534YM3IE5N643FQYX7EKEOGU",
-  "market": "CCUFULJ34BGO2DQOGHZLNEWRIWIWMR425JG5PHAVQYLKUFVGE3TNDD2A",
+  "oracle": "CCM6RRPGWBCTMY35QWBTZJX2TONJ67XJ6CWMUQ5JPYAC3RMADX7ID27J",
+  "market": "CCUEGU7JGJULAWCV4DIBNUWB6COLA5D4VUCNF4P57L34PCSXD26RRU5Z",
   "assets": {
     "USDY": {
       "sym": "USDY",
@@ -28,10 +28,10 @@
         "fixed": "110000000000000"
       },
       "apyBps": 450,
-      "id": "CCARO3KRKTJ7LN3GMR35BYYTA65RRWAWDOKCPYPD72WA6GM5JXTMWHFN",
+      "id": "CDEIIYZFWUUFBAARDFDF7MZ5GN2KIFFVEOZU5WXMUYD7NYZM3ZBUAMIV",
       "decimals": 12,
-      "launchPrice": "110000003453196",
-      "t0": 1791926440
+      "launchPrice": "110000004708904",
+      "t0": 1793008782
     },
     "BENJI": {
       "sym": "BENJI",
@@ -42,10 +42,10 @@
         "fixed": "100000000000000"
       },
       "apyBps": 410,
-      "id": "CA4FNWN37NQILTMJL67NIT5YHPZ5DLZMFVEANLT5JLEHOVAYZNZA3PIG",
+      "id": "CDJ53G333A7CUZJQUFM5GK7KSKVZ6F5ICS6ENF3O5WMOPJX7R2V7M3KI",
       "decimals": 12,
-      "launchPrice": "100000005460426",
-      "t0": 1791926440
+      "launchPrice": "100000006500507",
+      "t0": 1793008782
     },
     "EUTBL": {
       "sym": "EUTBL",
@@ -56,10 +56,10 @@
         "fiat": "EUR"
       },
       "apyBps": 200,
-      "id": "CDWEAMP5ZJ2PWUYAR3TRM4V7OVNS2CK4WY6YHANUPUVN5KZZYGC2PXP7",
+      "id": "CCRTFNOODHKN6OD7H5JSPDFMMU7I2ZKRPYZWXCEO5RJSZEF5T2TQ2FAZ",
       "decimals": 12,
-      "launchPrice": "111880004044368",
-      "t0": 1791926440
+      "launchPrice": "111930005678843",
+      "t0": 1793008782
     },
     "USTRY": {
       "sym": "USTRY",
@@ -70,10 +70,10 @@
         "fixed": "100000000000000"
       },
       "apyBps": 400,
-      "id": "CCYO7K5ANILYYPKUPHV4O3ZV2G7PUF2WRC7SIMOPTYATDUB5UAN7UXKM",
+      "id": "CDOGI7CISRYSQX6HKLBX3CWWM5YPF2LYNJCK2NRAGGKUH2WSHMFWFDK6",
       "decimals": 12,
-      "launchPrice": "100000009132420",
-      "t0": 1791926440
+      "launchPrice": "100000013952308",
+      "t0": 1793008782
     },
     "GILTS": {
       "sym": "GILTS",
@@ -84,10 +84,10 @@
         "fiat": "GBP"
       },
       "apyBps": 420,
-      "id": "CDIK5RNGK76C6YW2ZI7JZUFSVGE24DLPQCO4ILXIDCKBS5NJU7KIZURC",
+      "id": "CDUZHC737N6NB73Z3BXIFOJJUDPFHKAZMG4YS5CEHBQP3TNAXQUZ2BFU",
       "decimals": 12,
-      "launchPrice": "132465089336129",
-      "t0": 1791926440
+      "launchPrice": "133682892621301",
+      "t0": 1793008782
     },
     "CETES": {
       "sym": "CETES",
@@ -98,10 +98,10 @@
         "fiat": "MXN"
       },
       "apyBps": 900,
-      "id": "CB5YKZNKXUA3GBBSRZMSAAGWK6RI3DTH6OQFWKE6S6NF3USQK4LHNVNI",
+      "id": "CDYIR5CD75LYWIB656FTA6GKN7UEUVAR5BJDO6T7BYZGSTHMUBG5GZ6H",
       "decimals": 12,
-      "launchPrice": "5454210376096",
-      "t0": 1791926440
+      "launchPrice": "5325250069282",
+      "t0": 1793008782
     },
     "TESOURO": {
       "sym": "TESOURO",
@@ -112,10 +112,10 @@
         "fiat": "BRL"
       },
       "apyBps": 1400,
-      "id": "CAJE52XYN7JNWNHUI6ECRTG37L2SJDE6TH77MF5WPN5SITURIFD6QKHM",
+      "id": "CBBQ6H7LB2QTBFNGRPVREGRHVSSIKP75C3L2SDTHXPFXMGIP5MUZNSNP",
       "decimals": 12,
-      "launchPrice": "19934087405137",
-      "t0": 1791926440
+      "launchPrice": "19815895277116",
+      "t0": 1793008782
     },
     "GOLD": {
       "sym": "GOLD",
@@ -126,10 +126,10 @@
         "fiat": "XAU"
       },
       "apyBps": 0,
-      "id": "CAJ7WRUE7ZM4ELCKDTSGJWAA4UT6EICOBJZ7LQGV6TQGAICRFKRYW3DW",
+      "id": "CCDLUIGEZ33BQ2J2BJRPCICO26QIIU3URPEJ7CI2HTYKRKOSLWE2W5AG",
       "decimals": 12,
-      "launchPrice": "417706109420935728",
-      "t0": 1791926440
+      "launchPrice": "402228415294723160",
+      "t0": 1793008782
     },
     "BTC": {
       "sym": "BTC",
@@ -140,24 +140,10 @@
         "crypto": "BTC"
       },
       "apyBps": 0,
-      "id": "CDIK45YWNNV7FL4X4PQU356AER7BULQGMSJRBFUTOMWRBNUHMXMYS7IR",
+      "id": "CB725RC4BKBTMW7ZNWHPARHOMM2LJYD5L6KQ3IXH367RDDEGLV7GMEME",
       "decimals": 12,
-      "launchPrice": "8330261276280267068",
-      "t0": 1791926440
-    },
-    "ETH": {
-      "sym": "ETH",
-      "name": "Ethereum",
-      "issuer": "Reflector ETH",
-      "kind": "Crypto",
-      "feed": {
-        "crypto": "ETH"
-      },
-      "apyBps": 0,
-      "id": "CCCEXPKH5W2FUSKCFKTZK7XB6NEWO5CMJINUY3457HYNXDXVBMFS47FC",
-      "decimals": 12,
-      "launchPrice": "250752887867478122",
-      "t0": 1791926440
+      "launchPrice": "8043485983195885542",
+      "t0": 1793008782
     },
     "XLM": {
       "sym": "XLM",
@@ -168,13 +154,322 @@
         "crypto": "XLM"
       },
       "apyBps": 0,
-      "id": "CB5EBCDRV3MLCEL3BGF7A3TFYXOZ3BSWFU74OSVMIPGP3ISTOPSEE3EJ",
+      "id": "CA4E3PV5BN2SL3Y6XSF4BCYWXOSZ4SB7HC2ZTZE6ZEPOMFLN4R7HBYEU",
       "decimals": 12,
-      "launchPrice": "19159290864631",
-      "t0": 1791926440
+      "launchPrice": "16929035240832",
+      "t0": 1793008782
+    },
+    "AQUA": {
+      "sym": "AQUA",
+      "name": "Aquarius",
+      "issuer": "Aquarius",
+      "kind": "Stellar DeFi",
+      "feed": {
+        "fixed": "200000000000"
+      },
+      "apyBps": 0,
+      "id": "CD7ZZPAKWLHY65PME367UCYDZLMN45G2PKCVSX4TAGBJMTPZHNCAF52F",
+      "decimals": 12,
+      "launchPrice": "200000000000",
+      "t0": 1793008782
+    },
+    "HSME": {
+      "sym": "HSME",
+      "name": "Helvetia SME Private Debt",
+      "issuer": "Helvetia Securitization",
+      "kind": "SME private debt",
+      "feed": {
+        "fixed": "100000000000000"
+      },
+      "apyBps": 850,
+      "id": "CC6DTW5S6BWR3EXZKEI5CKTBWZ3RW2AM4GO3TARAZ5FDP2IVRYFV5ONZ",
+      "decimals": 12,
+      "launchPrice": "100000075469304",
+      "t0": 1793008782
+    },
+    "LREN": {
+      "sym": "LREN",
+      "name": "Lumiere Real Estate Notes",
+      "issuer": "Lumiere RE Partners",
+      "kind": "Real estate debt",
+      "feed": {
+        "fixed": "99000000000000"
+      },
+      "apyBps": 650,
+      "id": "CAYDWZH3ZDDVLG34ZGGSQ2NJARM6MIUVH3AGQWJEGGDQOQOZ2KUIQQIP",
+      "decimals": 12,
+      "launchPrice": "99000062236015",
+      "t0": 1793008782
+    },
+    "SOLB": {
+      "sym": "SOLB",
+      "name": "Solaris Renewable Energy Bond",
+      "issuer": "Solaris Renewables",
+      "kind": "Energy project debt",
+      "feed": {
+        "fixed": "101000000000000"
+      },
+      "apyBps": 720,
+      "id": "CBSMKZP6NADEOJ74B42WETYGOXIBWCM6D62ZHDFVZDJF6YA5VL5Y3GU5",
+      "decimals": 12,
+      "launchPrice": "101000074942922",
+      "t0": 1793008782
+    },
+    "MEMC": {
+      "sym": "MEMC",
+      "name": "Meridian Emerging-Market Credit",
+      "issuer": "Meridian Capital",
+      "kind": "Emerging-market credit",
+      "feed": {
+        "fixed": "98000000000000"
+      },
+      "apyBps": 1150,
+      "id": "CBX4YEP4GHCTXVSEIXWGJIFVZONKLMTHJMAEV66QEXWNNYQBOQWDD2MO",
+      "decimals": 12,
+      "launchPrice": "98000123292427",
+      "t0": 1793008782
+    },
+    "ATLI": {
+      "sym": "ATLI",
+      "name": "Atlas Infrastructure Debt",
+      "issuer": "Atlas Infra",
+      "kind": "Infrastructure debt",
+      "feed": {
+        "fixed": "100000000000000"
+      },
+      "apyBps": 600,
+      "id": "CB3SEVK4XRGWVRS3LKJUDYLVCHISRNOVDDTUJQLUHPBQEITKZFE4JSQB",
+      "decimals": 12,
+      "launchPrice": "100000071347031",
+      "t0": 1793008782
+    },
+    "APXB": {
+      "sym": "APXB",
+      "name": "Apex Industries 2029",
+      "issuer": "Apex Industries",
+      "kind": "Corporate bond",
+      "feed": {
+        "fixed": "101000000000000"
+      },
+      "apyBps": 540,
+      "id": "CDDDHJS62RZV6T73STSPS3EJF2FE6GDP7NIFJMQURMDKGYNHUL3J4JKQ",
+      "decimals": 12,
+      "launchPrice": "101000069178082",
+      "t0": 1793008782
+    },
+    "NRDB": {
+      "sym": "NRDB",
+      "name": "Nordia Capital Note",
+      "issuer": "Nordia Capital",
+      "kind": "Corporate bond",
+      "feed": {
+        "fixed": "100000000000000"
+      },
+      "apyBps": 500,
+      "id": "CCXPWJESKXEBKO44GAAAFDTH2DPUYHHWR6YSBPOT6IK7FUI4MNRP6LBN",
+      "decimals": 12,
+      "launchPrice": "100000066590563",
+      "t0": 1793008782
+    },
+    "VRTB": {
+      "sym": "VRTB",
+      "name": "Vertex Telecom 2030",
+      "issuer": "Vertex Telecom",
+      "kind": "Corporate bond",
+      "feed": {
+        "fixed": "99000000000000"
+      },
+      "apyBps": 610,
+      "id": "CC6U3JTZ3YZHPH4CWVWMRNDM3QNLLUEUZJ7CS3OWUWOTSGEX4FQGYSGT",
+      "decimals": 12,
+      "launchPrice": "99000083300513",
+      "t0": 1793008782
+    },
+    "LUMB": {
+      "sym": "LUMB",
+      "name": "Lumen Freight Bond",
+      "issuer": "Lumen Freight",
+      "kind": "Corporate bond",
+      "feed": {
+        "fixed": "100000000000000"
+      },
+      "apyBps": 470,
+      "id": "CAI7WEQEED7ABT6UOBKSVJZ3MCXFYE2R7IYRDTE72PPAIYCLQYBCGXTI",
+      "decimals": 12,
+      "launchPrice": "100000068556570",
+      "t0": 1793008782
+    },
+    "ORNB": {
+      "sym": "ORNB",
+      "name": "Orion Energy 2028",
+      "issuer": "Orion Energy",
+      "kind": "Corporate bond",
+      "feed": {
+        "fixed": "98000000000000"
+      },
+      "apyBps": 690,
+      "id": "CDI5EJXTPTLYVSYID7IZQKPGPO6DAHBQKIVJ6E47HQ2MKEQYZ4OC7TKJ",
+      "decimals": 12,
+      "launchPrice": "98000102922374",
+      "t0": 1793008782
+    },
+    "NVDA": {
+      "sym": "NVDA",
+      "name": "NVIDIA",
+      "issuer": "Tokenized equity",
+      "kind": "US equity",
+      "feed": {
+        "fixed": "21096000000000000"
+      },
+      "apyBps": 0,
+      "id": "CBHHOSHP64NWPCUSO44B6YCWCEIAQ62LJRS6FTXTU35HOC5TUXDRJF6X",
+      "decimals": 12,
+      "launchPrice": "21096000000000000",
+      "t0": 1793008782
+    },
+    "AAPL": {
+      "sym": "AAPL",
+      "name": "Apple",
+      "issuer": "Tokenized equity",
+      "kind": "US equity",
+      "feed": {
+        "fixed": "34773000000000000"
+      },
+      "apyBps": 0,
+      "id": "CABBKQKLRHA4JTNKIUDRYGKY5ECHU6U5LZEKUKJKAVF67XD3CGZUJUTT",
+      "decimals": 12,
+      "launchPrice": "34773000000000000",
+      "t0": 1793008782
+    },
+    "MSFT": {
+      "sym": "MSFT",
+      "name": "Microsoft",
+      "issuer": "Tokenized equity",
+      "kind": "US equity",
+      "feed": {
+        "fixed": "52451000000000000"
+      },
+      "apyBps": 0,
+      "id": "CBLJFBWEWF6WEUEQ5VUTEVZKZ4KRML7G5FYJUVHR6WCAIAI3T24YTLBA",
+      "decimals": 12,
+      "launchPrice": "52451000000000000",
+      "t0": 1793008782
+    },
+    "GOOGL": {
+      "sym": "GOOGL",
+      "name": "Alphabet",
+      "issuer": "Tokenized equity",
+      "kind": "US equity",
+      "feed": {
+        "fixed": "32021000000000000"
+      },
+      "apyBps": 0,
+      "id": "CATADDBN2KV7THRSX3T3VWGZV22UEOGNRQGNX4JEKMCXAEYRPGFGLOAZ",
+      "decimals": 12,
+      "launchPrice": "32021000000000000",
+      "t0": 1793008782
+    },
+    "AMZN": {
+      "sym": "AMZN",
+      "name": "Amazon",
+      "issuer": "Tokenized equity",
+      "kind": "US equity",
+      "feed": {
+        "fixed": "24800000000000000"
+      },
+      "apyBps": 0,
+      "id": "CAQ4CEDTXHAHBCGOGDFQOZJLQ7BRMXNQYR643CXSKLR3HYOAFV72OLVO",
+      "decimals": 12,
+      "launchPrice": "24800000000000000",
+      "t0": 1793008782
     }
   },
   "baskets": [
+    {
+      "symbol": "DXSTK",
+      "name": "Big Tech",
+      "description": "The tech megacaps as tokenized equities: Nvidia, Apple, Microsoft, Alphabet and Amazon.",
+      "weights": {
+        "NVDA": 2800,
+        "AAPL": 2100,
+        "MSFT": 2100,
+        "GOOGL": 1600,
+        "AMZN": 1400
+      },
+      "vault": "CDH2LTT5QETDP66SWPI6WJDDOVJGONMCPVZIDMNC4ECWS7KPIPNNHUVY",
+      "shares": "CCD4FE5GZEANMBJZ53OVU7PTWZEWBSBGWLEH2IBJGIM3T24MRK35LXLG",
+      "constituents": [
+        {
+          "sym": "NVDA",
+          "token": "CBHHOSHP64NWPCUSO44B6YCWCEIAQ62LJRS6FTXTU35HOC5TUXDRJF6X",
+          "weightBps": 2800,
+          "units": "1327265832"
+        },
+        {
+          "sym": "AAPL",
+          "token": "CABBKQKLRHA4JTNKIUDRYGKY5ECHU6U5LZEKUKJKAVF67XD3CGZUJUTT",
+          "weightBps": 2100,
+          "units": "603916832"
+        },
+        {
+          "sym": "MSFT",
+          "token": "CBLJFBWEWF6WEUEQ5VUTEVZKZ4KRML7G5FYJUVHR6WCAIAI3T24YTLBA",
+          "weightBps": 2100,
+          "units": "400373682"
+        },
+        {
+          "sym": "GOOGL",
+          "token": "CATADDBN2KV7THRSX3T3VWGZV22UEOGNRQGNX4JEKMCXAEYRPGFGLOAZ",
+          "weightBps": 1600,
+          "units": "499672090"
+        },
+        {
+          "sym": "AMZN",
+          "token": "CAQ4CEDTXHAHBCGOGDFQOZJLQ7BRMXNQYR643CXSKLR3HYOAFV72OLVO",
+          "weightBps": 1400,
+          "units": "564516129"
+        }
+      ]
+    },
+    {
+      "symbol": "DXSE",
+      "name": "Stellar Ecosystem",
+      "description": "Stellar-native exposure: XLM at the core, with Aquarius and on-chain US-dollar yield (USDY, BENJI).",
+      "weights": {
+        "XLM": 6000,
+        "USDY": 1500,
+        "BENJI": 1500,
+        "AQUA": 1000
+      },
+      "vault": "CB3VKWIQETIZISADQVISTLLDGX3Q2XE5F3U67RBK7SSAVSMCMQ4CHHS6",
+      "shares": "CBMKFBZFVOH4ADVLYFXOIJ6SQ5VLNMWF7L5JGEGJAKJVUXXBSQ4FEWHZ",
+      "constituents": [
+        {
+          "sym": "XLM",
+          "token": "CA4E3PV5BN2SL3Y6XSF4BCYWXOSZ4SB7HC2ZTZE6ZEPOMFLN4R7HBYEU",
+          "weightBps": 6000,
+          "units": "3544206692610"
+        },
+        {
+          "sym": "USDY",
+          "token": "CDEIIYZFWUUFBAARDFDF7MZ5GN2KIFFVEOZU5WXMUYD7NYZM3ZBUAMIV",
+          "weightBps": 1500,
+          "units": "136363630526"
+        },
+        {
+          "sym": "BENJI",
+          "token": "CDJ53G333A7CUZJQUFM5GK7KSKVZ6F5ICS6ENF3O5WMOPJX7R2V7M3KI",
+          "weightBps": 1500,
+          "units": "149999990249"
+        },
+        {
+          "sym": "AQUA",
+          "token": "CD7ZZPAKWLHY65PME367UCYDZLMN45G2PKCVSX4TAGBJMTPZHNCAF52F",
+          "weightBps": 1000,
+          "units": "50000000000000"
+        }
+      ]
+    },
     {
       "symbol": "DXTB",
       "name": "Global T-Bills",
@@ -185,135 +480,177 @@
         "EUTBL": 2500,
         "GILTS": 2000
       },
-      "vault": "CDHGLEDZM6OC6OIQU6HY77TEA6GPZ6F2PBTPLFKRVRK6TSYAIKONCS3D",
-      "shares": "CBEZ4IGROURJZX3KRCSFFAH4UFHYIJDVNESOYXBBMJIKEM4JHEJYJX2V",
+      "vault": "CCRXQOUBLP4BTCAOJVJWO4O4UMH2X3F3VLA2HTEKC5MDCALFTDW3FY53",
+      "shares": "CBMHNQB6VH7JKJ2GGI3U3VUPUY6JUOGNAWW2IBBK63YRCWRG6BVY7CP5",
       "constituents": [
         {
           "sym": "USDY",
-          "token": "CCARO3KRKTJ7LN3GMR35BYYTA65RRWAWDOKCPYPD72WA6GM5JXTMWHFN",
+          "token": "CDEIIYZFWUUFBAARDFDF7MZ5GN2KIFFVEOZU5WXMUYD7NYZM3ZBUAMIV",
           "weightBps": 3000,
-          "units": "272727264165"
+          "units": "272727261052"
         },
         {
           "sym": "BENJI",
-          "token": "CA4FNWN37NQILTMJL67NIT5YHPZ5DLZMFVEANLT5JLEHOVAYZNZA3PIG",
+          "token": "CDJ53G333A7CUZJQUFM5GK7KSKVZ6F5ICS6ENF3O5WMOPJX7R2V7M3KI",
           "weightBps": 2500,
-          "units": "249999986348"
+          "units": "249999983748"
         },
         {
           "sym": "EUTBL",
-          "token": "CDWEAMP5ZJ2PWUYAR3TRM4V7OVNS2CK4WY6YHANUPUVN5KZZYGC2PXP7",
+          "token": "CCRTFNOODHKN6OD7H5JSPDFMMU7I2ZKRPYZWXCEO5RJSZEF5T2TQ2FAZ",
           "weightBps": 2500,
-          "units": "223453692315"
+          "units": "223353870558"
         },
         {
           "sym": "GILTS",
-          "token": "CDIK5RNGK76C6YW2ZI7JZUFSVGE24DLPQCO4ILXIDCKBS5NJU7KIZURC",
+          "token": "CDUZHC737N6NB73Z3BXIFOJJUDPFHKAZMG4YS5CEHBQP3TNAXQUZ2BFU",
           "weightBps": 2000,
-          "units": "150983176776"
+          "units": "149607774097"
         }
       ]
     },
     {
-      "symbol": "DXEM",
-      "name": "Emerging Yield",
-      "description": "High-yield LatAm sovereign debt: Mexican CETES and Brazilian Tesouro stablebonds.",
+      "symbol": "DXPC",
+      "name": "Private Credit",
+      "description": "Securitized private debt: SME loans, real estate, renewable energy and emerging-market credit.",
       "weights": {
-        "CETES": 5000,
-        "TESOURO": 5000
+        "HSME": 2500,
+        "LREN": 2000,
+        "SOLB": 2000,
+        "MEMC": 2000,
+        "ATLI": 1500
       },
-      "vault": "CD32W5DZILHE57FGUE4MFEMKHTSGXCEPB4SARKJOJCAGFX7CAWV2DVZI",
-      "shares": "CCITRDNUT6J7UEMSO4YCUR5BXHMT2RACWBXF36MCZSVKBZQJ72YLCYD6",
+      "vault": "CBLZCHZDFH7WBED4PE2ML4UKNPQ4D6POWL24LDRHCHVN3IZ22LQQYP22",
+      "shares": "CCTI6BLPTREHAWIAMEY6T7PUSGTHXN6WFFPO5CVSRP25P6HQRXNMFADQ",
       "constituents": [
         {
-          "sym": "CETES",
-          "token": "CB5YKZNKXUA3GBBSRZMSAAGWK6RI3DTH6OQFWKE6S6NF3USQK4LHNVNI",
-          "weightBps": 5000,
-          "units": "9167229819211"
+          "sym": "HSME",
+          "token": "CC6DTW5S6BWR3EXZKEI5CKTBWZ3RW2AM4GO3TARAZ5FDP2IVRYFV5ONZ",
+          "weightBps": 2500,
+          "units": "249999811326"
         },
         {
-          "sym": "TESOURO",
-          "token": "CAJE52XYN7JNWNHUI6ECRTG37L2SJDE6TH77MF5WPN5SITURIFD6QKHM",
-          "weightBps": 5000,
-          "units": "2508266317078"
+          "sym": "LREN",
+          "token": "CAYDWZH3ZDDVLG34ZGGSQ2NJARM6MIUVH3AGQWJEGGDQOQOZ2KUIQQIP",
+          "weightBps": 2000,
+          "units": "202020075020"
+        },
+        {
+          "sym": "SOLB",
+          "token": "CBSMKZP6NADEOJ74B42WETYGOXIBWCM6D62ZHDFVZDJF6YA5VL5Y3GU5",
+          "weightBps": 2000,
+          "units": "198019655047"
+        },
+        {
+          "sym": "MEMC",
+          "token": "CBX4YEP4GHCTXVSEIXWGJIFVZONKLMTHJMAEV66QEXWNNYQBOQWDD2MO",
+          "weightBps": 2000,
+          "units": "204081375901"
+        },
+        {
+          "sym": "ATLI",
+          "token": "CB3SEVK4XRGWVRS3LKJUDYLVCHISRNOVDDTUJQLUHPBQEITKZFE4JSQB",
+          "weightBps": 1500,
+          "units": "149999892979"
         }
       ]
     },
     {
-      "symbol": "DXBC",
-      "name": "Blue Chip",
-      "description": "The crypto blue chips plus Stellar's own: Bitcoin, Ethereum and XLM.",
+      "symbol": "DXCB",
+      "name": "Corporate Bonds",
+      "description": "Tokenized investment-grade corporate bonds with on-chain USDC coupons.",
       "weights": {
-        "BTC": 5000,
-        "ETH": 3000,
-        "XLM": 2000
+        "APXB": 2200,
+        "NRDB": 2200,
+        "VRTB": 2000,
+        "LUMB": 1800,
+        "ORNB": 1800
       },
-      "vault": "CB2X3TUXEHOQ4NIN4YQVMITVCTGRWEOWTWSFQLGQTUVVJQXOIFOT7YHB",
-      "shares": "CD3EPMYXMVOCWJXRO6JEYEXZU4ZAS73FE5WLDCLT6XJIFXXHO2E3CSAN",
+      "vault": "CCNF4XVEFTN4FHGE5A466HIAETM6U6LA3HXFYUBKLPW7DKV3UGCYKO54",
+      "shares": "CB7Q5MWZCUDZNSA4C3NPYZ3243KYLEEAJY6UP3PZM67LQSNY7UWZH4OC",
       "constituents": [
         {
-          "sym": "BTC",
-          "token": "CDIK45YWNNV7FL4X4PQU356AER7BULQGMSJRBFUTOMWRBNUHMXMYS7IR",
-          "weightBps": 5000,
-          "units": "6002212"
+          "sym": "APXB",
+          "token": "CDDDHJS62RZV6T73STSPS3EJF2FE6GDP7NIFJMQURMDKGYNHUL3J4JKQ",
+          "weightBps": 2200,
+          "units": "217821632985"
         },
         {
-          "sym": "ETH",
-          "token": "CCCEXPKH5W2FUSKCFKTZK7XB6NEWO5CMJINUY3457HYNXDXVBMFS47FC",
-          "weightBps": 3000,
-          "units": "119639698"
+          "sym": "NRDB",
+          "token": "CCXPWJESKXEBKO44GAAAFDTH2DPUYHHWR6YSBPOT6IK7FUI4MNRP6LBN",
+          "weightBps": 2200,
+          "units": "219999853500"
         },
         {
-          "sym": "XLM",
-          "token": "CB5EBCDRV3MLCEL3BGF7A3TFYXOZ3BSWFU74OSVMIPGP3ISTOPSEE3EJ",
+          "sym": "VRTB",
+          "token": "CC6U3JTZ3YZHPH4CWVWMRNDM3QNLLUEUZJ7CS3OWUWOTSGEX4FQGYSGT",
           "weightBps": 2000,
-          "units": "1043879971409"
+          "units": "202020032036"
+        },
+        {
+          "sym": "LUMB",
+          "token": "CAI7WEQEED7ABT6UOBKSVJZ3MCXFYE2R7IYRDTE72PPAIYCLQYBCGXTI",
+          "weightBps": 1800,
+          "units": "179999876598"
+        },
+        {
+          "sym": "ORNB",
+          "token": "CDI5EJXTPTLYVSYID7IZQKPGPO6DAHBQKIVJ6E47HQ2MKEQYZ4OC7TKJ",
+          "weightBps": 1800,
+          "units": "183673276488"
         }
       ]
     },
     {
       "symbol": "DXAW",
       "name": "All-Weather",
-      "description": "Treasuries, gold, Bitcoin, euro bills and CETES: one token for every regime.",
+      "description": "Treasuries, gold, Bitcoin, euro bills and LatAm sovereigns: one token for every regime.",
       "weights": {
-        "USTRY": 3000,
-        "GOLD": 2500,
+        "USTRY": 2500,
+        "GOLD": 2000,
         "BTC": 2000,
         "EUTBL": 1500,
-        "CETES": 1000
+        "CETES": 1000,
+        "TESOURO": 1000
       },
-      "vault": "CD2PRGK2DBWTQ5GYXDD47ZVL4ETJ2ATILPY6MZTVXKEB3TOLLQ2VQ35K",
-      "shares": "CCREIZF7IRZ3647JV2NG6ICFQARTVWDM4QCFDV5FOHD77HMIQGKNZYXM",
+      "vault": "CAF4EQ3PXOFMSEJG5VEU4FPXCU2X6DIA7WTWTQCBGJSXNLM4WYBEVZB4",
+      "shares": "CB7MIJTOWZQBVXJDAASFFAYHVBHGYWF2T5XZ4GBV5E6W52LA4X3QR2UN",
       "constituents": [
         {
           "sym": "USTRY",
-          "token": "CCYO7K5ANILYYPKUPHV4O3ZV2G7PUF2WRC7SIMOPTYATDUB5UAN7UXKM",
-          "weightBps": 3000,
-          "units": "299999972602"
+          "token": "CDOGI7CISRYSQX6HKLBX3CWWM5YPF2LYNJCK2NRAGGKUH2WSHMFWFDK6",
+          "weightBps": 2500,
+          "units": "249999965119"
         },
         {
           "sym": "GOLD",
-          "token": "CAJ7WRUE7ZM4ELCKDTSGJWAA4UT6EICOBJZ7LQGV6TQGAICRFKRYW3DW",
-          "weightBps": 2500,
-          "units": "59850692"
+          "token": "CCDLUIGEZ33BQ2J2BJRPCICO26QIIU3URPEJ7CI2HTYKRKOSLWE2W5AG",
+          "weightBps": 2000,
+          "units": "49722991"
         },
         {
           "sym": "BTC",
-          "token": "CDIK45YWNNV7FL4X4PQU356AER7BULQGMSJRBFUTOMWRBNUHMXMYS7IR",
+          "token": "CB725RC4BKBTMW7ZNWHPARHOMM2LJYD5L6KQ3IXH367RDDEGLV7GMEME",
           "weightBps": 2000,
-          "units": "2400885"
+          "units": "2486484"
         },
         {
           "sym": "EUTBL",
-          "token": "CDWEAMP5ZJ2PWUYAR3TRM4V7OVNS2CK4WY6YHANUPUVN5KZZYGC2PXP7",
+          "token": "CCRTFNOODHKN6OD7H5JSPDFMMU7I2ZKRPYZWXCEO5RJSZEF5T2TQ2FAZ",
           "weightBps": 1500,
-          "units": "134072215389"
+          "units": "134012322335"
         },
         {
           "sym": "CETES",
-          "token": "CB5YKZNKXUA3GBBSRZMSAAGWK6RI3DTH6OQFWKE6S6NF3USQK4LHNVNI",
+          "token": "CDYIR5CD75LYWIB656FTA6GKN7UEUVAR5BJDO6T7BYZGSTHMUBG5GZ6H",
           "weightBps": 1000,
-          "units": "1833445963842"
+          "units": "1877846086080"
+        },
+        {
+          "sym": "TESOURO",
+          "token": "CBBQ6H7LB2QTBFNGRPVREGRHVSSIKP75C3L2SDTHXPFXMGIP5MUZNSNP",
+          "weightBps": 1000,
+          "units": "504645379890"
         }
       ]
     }
