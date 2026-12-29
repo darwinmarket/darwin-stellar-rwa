@@ -24,10 +24,13 @@ successfully"; and the vault `buy` ran the proof through the on-chain UltraHonk 
   Noir circuits / WASM prover) to demo a confidential transfer end-to-end; then a "Make private" button
   in the web app. Optionally an `allowlist-policy` for KYC-gating.
 - **B:** SDK is wired + type-checked; obtain/deploy a **USDC SPP pool** (+ association-set config) and supply it as `contractConfig` to run end to end.
-- **C:** verify, nullifier storage, on-chain incremental Merkle, NAV oracle band, Address<->Field
-  binding, and an in-browser prover are all DONE and validated on testnet. Remaining is production
-  hardening (deposit amount<->commitment proof, partial withdrawals/change notes, staleness on the oracle,
-  gas/really-deep trees) and third-party audits before any real-asset use.
+- **C:** DONE and validated on testnet — verify, nullifiers, trustless on-chain Merkle (depth 20), NAV
+  oracle band, in-browser prover, PLUS the hardening round: **proven deposit** (amount↔commitment, closes
+  mint-from-nothing), **96-bit range checks** (sound conservation), **relayer/fee abstraction**, **real
+  basket NAV + staleness**, **Address↔Field binding**, **change notes** (partial spends). Full chain
+  deposit→buy(relayer)→sell→withdraw + 3 negatives (#3/#4/#5) pass on-chain; 10 contract + 7 circuit tests
+  green. Remaining: **third-party audit** (external) + the open privacy items (uniform denominations, a
+  large anonymity set, relayer diversity, fee-rounding bands) before any real-asset use.
 - **Compliance:** global view key + KYC association set before any real-asset use. All of this is testnet
   R&D; mainnet waits on upstream OZ/SPP audits + a trusted-setup ceremony.
 
