@@ -27,9 +27,51 @@ comes from the spend side being relayer-submitted and the proof hiding *which* n
 Relayer side (sketch): build `Contract(vault).call("buy", ...scVals)`, sign with the relayer key, send.
 The only inputs are the public proof and call args — no user signature is involved.
 
+## Relayer diversity / rotation (item 3, operational)
+
+A single relayer defeats the point: it sees every `{proof, call, recipient}` it submits and is the on-chain
+source of every spend it pays for, so it can correlate a user's buys/sells/withdrawals with each other (and,
+via timing + the public recipient, often back to a deposit). The ZK proof hides *which note* is spent, but
+not *who asked* if they always ask the same relayer. Diversity is therefore a deployment property, not a
+contract change — the contract already takes no `require_auth` on spends, so any account can submit.
+
+**Rules of thumb**
+- **Many independent relayers, chosen per request.** A client picks a *different* relayer for each spend
+  (round-robin over a published set, or random). No single operator sees a user's whole history.
+- **No stable client identity to the relayer.** POST only `{ call, args, proofHex, publicInputsHex }` over a
+  fresh connection (ideally Tor/VPN); send no cookie, account id, API key, or `deposit` address. The relayer
+  must be able to submit *without* knowing who you are.
+- **Relayers must be mutually non-colluding, or minimized.** Treat the relay set like a mixnet guard set:
+  more operators, run by different parties, is strictly better. A user-run relayer (submit from a throwaway,
+  friendbot-funded account distinct from the note owner) is the trustless fallback when no third-party set
+  is available — see the testnet demo above.
+- **Decouple fee funding from identity.** A relayer's fee account should not be refilled directly from the
+  user's main account (that re-links). Fund relayers from a shared/mixed source, or let users top up a
+  relayer via an unlinked path.
+- **Batch / delay to break timing.** Submitting spends immediately after the matching deposit leaks the link
+  by timing regardless of relayer. Add jitter, or have relayers batch several users' calls.
+- **Rotate recipients too.** `withdraw --to` is public and bound in the proof; reusing one payout address
+  re-links withdrawals. Use a fresh recipient per withdrawal (each needs a USDC trustline or a contract
+  account).
+
+**Minimal client sketch**
+```
+RELAYERS = [url1, url2, url3, ...]          // published, independently operated
+function submitSpend(call, args, proof, pi) {
+  const r = RELAYERS[randomIndex()];        // different relayer each spend
+  return fetch(r, { method: "POST", body: JSON.stringify({ call, args,
+    proofHex: hex(proof), publicInputsHex: hex(pi) }) });   // no identity headers
+}
+```
+A relayer directory can be a simple signed JSON list (operator pubkey, endpoint, fee policy); clients drop
+any relayer that misbehaves (drops/censors/front-runs) — since nothing but the public proof is handed over,
+a bad relayer can refuse service but cannot steal or forge.
+
 ## Privacy caveats (still open — see STATUS.md)
-- **Deposit amounts are public** and the deposit is owner-signed; linkage/leakage via amounts and timing
-  shrinks the real anonymity set. A production system wants uniform denominations and a large pool.
+- **Boundary amounts are public** (deposit in / withdraw out) and the deposit is owner-signed. These two
+  amounts are now restricted to a configured **denomination set** (`#9 BadDenom` otherwise), so they are
+  uniform and can't re-link a deposit to a withdrawal by value; what remains is growing the real anonymity
+  set *per denomination* (a large pool) and decorrelating *timing*. Set `denoms` in production.
 - The relayer sees the proof + recipient; use multiple relayers / a decentralized relay set and avoid a
   single relayer that could correlate requests.
 - Fresh recipients need a USDC trustline (classic Stellar) or should be contract accounts.
