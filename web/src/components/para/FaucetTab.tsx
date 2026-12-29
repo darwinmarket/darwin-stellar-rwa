@@ -152,7 +152,7 @@ export function FaucetTab({ onConnect, onGoBaskets }: { onConnect: () => void; o
                 Connect wallet
               </button>
             )}
-            <a href={CIRCLE_FAUCET} target="_blank" rel="noreferrer" className="fc-btn fc-btn-ink">
+            <a href={CIRCLE_FAUCET} target="_blank" rel="noreferrer" className="fc-btn fc-btn-ink fc-btn-circle">
               faucet.circle.com
               <ExternalIcon />
             </a>

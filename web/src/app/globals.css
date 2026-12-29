@@ -959,6 +959,8 @@ details > summary:hover {
 .fc-btn:disabled { opacity: 0.4; cursor: default; }
 .fc-btn-ink { background: var(--ink); color: var(--paper); }
 .fc-btn-ink:hover:not(:disabled) { background: var(--orange); }
+/* The Circle faucet link is just an external link; no orange hover, only the click acts. */
+.fc-btn-ink.fc-btn-circle:hover:not(:disabled) { background: var(--ink); }
 .fc-btn-soft { padding: 0 16px; font-size: 13px; background: rgba(11, 11, 12, 0.06); color: var(--ink); }
 .fc-btn-soft:hover:not(:disabled) { background: rgba(11, 11, 12, 0.12); }
 .fc-next {
