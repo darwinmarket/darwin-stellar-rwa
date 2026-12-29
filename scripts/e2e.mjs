@@ -96,13 +96,15 @@ async function eventsOf(res) {
   const out = [];
   for (const op of r.result?.events?.contractEventsXdr ?? []) {
     for (const b64 of op) {
-      // stellar-sdk 17 decodes XDR into plain objects (body.v0.topics, contractId.value)
+      // stellar-sdk 17 decodes XDR into plain objects, 16 into objects with accessor methods
       const ev = xdr.ContractEvent.fromXDR(b64, "base64");
-      const body = ev.body.v0;
+      const get = (o, k) => (typeof o[k] === "function" ? o[k]() : o[k]);
+      const body = get(get(ev, "body"), "v0");
+      const id = get(ev, "contractId");
       out.push({
-        contract: StrKey.encodeContract(Buffer.from(ev.contractId.value)),
-        topics: body.topics.map((t) => scValToNative(t)),
-        data: scValToNative(body.data),
+        contract: StrKey.encodeContract(Buffer.from(id.value ?? id)),
+        topics: get(body, "topics").map((t) => scValToNative(t)),
+        data: scValToNative(get(body, "data")),
       });
     }
   }
